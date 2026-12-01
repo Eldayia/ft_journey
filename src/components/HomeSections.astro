@@ -1,0 +1,207 @@
+---
+import { getCollection } from 'astro:content';
+import { Icon } from '@astrojs/starlight/components';
+
+// Sections du site, dans l'ordre d'affichage (= dossiers de src/content/docs).
+const sections = [
+  { dir: '42', title: '42 Paris', icon: 'rocket', blurb: 'Les projets du tronc commun : sujet, démarche, pièges et évaluation.' },
+  { dir: 'c', title: 'Programmation C', icon: 'seti:c', blurb: 'Notions de C apprises en route : pointeurs, mémoire, fonctions de la libc.' },
+  { dir: 'debogage', title: 'Guide de débogage', icon: 'magnifier', blurb: 'GDB, LLDB et Valgrind en français, avec de vraies sorties et un programme fil rouge.' },
+  { dir: 'linux', title: 'Linux', icon: 'seti:shell', blurb: 'Shell, outils système et configuration de mon environnement.' },
+  { dir: 'ressources', title: 'Ressources', icon: 'open-book', blurb: 'Liens, docs et outils qui m’ont vraiment servi.' },
+] as const;
+
+const docs = await getCollection('docs');
+
+const bySection = sections.map((section) => {
+  const pages = docs
+    .filter((entry) => entry.id === section.dir || entry.id.startsWith(`${section.dir}/`))
+    .sort((a, b) => (a.data.sidebar?.order ?? Infinity) - (b.data.sidebar?.order ?? Infinity))
+    .map((entry) => ({
+      href: `/${entry.id}/`,
+      label: entry.data.sidebar?.label ?? entry.data.title,
+      badge: entry.data.sidebar?.badge,
+    }));
+  return { ...section, pages };
+});
+
+const MAX = 4;
+---
+
+<div class="sections">
+  {
+    bySection.map((section) => (
+      <section class:list={['section', { empty: section.pages.length === 0 }]}>
+        <header>
+          <Icon name={section.icon as any} size="1.5rem" class="icon" />
+          <h3>{section.title}</h3>
+          <span class="count">
+            {section.pages.length === 0
+              ? 'bientôt'
+              : `${section.pages.length} page${section.pages.length > 1 ? 's' : ''}`}
+          </span>
+        </header>
+        <p>{section.blurb}</p>
+        {section.pages.length > 0 && (
+          <ul>
+            {section.pages.slice(0, MAX).map((page) => (
+              <li>
+                <a href={page.href}>
+                  <span>{page.label}</span>
+                  {page.badge && typeof page.badge === 'object' && 'text' in page.badge && (
+                    <span class:list={['badge', page.badge.variant]}>{page.badge.text}</span>
+                  )}
+                  <Icon name="right-arrow" size="1rem" class="arrow" />
+                </a>
+              </li>
+            ))}
+            {section.pages.length > MAX && (
+              <li class="more">+ {section.pages.length - MAX} autres dans la barre latérale</li>
+            )}
+          </ul>
+        )}
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-black);
+    transition: border-color 0.15s;
+  }
+
+  .section:hover {
+    border-color: var(--sl-color-accent);
+  }
+
+  .section.empty {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .section.empty:hover {
+    border-color: var(--sl-color-gray-4);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  header :global(.icon) {
+    flex: none;
+    padding: 0.4rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    box-sizing: content-box;
+  }
+
+  .empty header :global(.icon) {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-3);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: var(--sl-text-lg);
+  }
+
+  .count {
+    margin-inline-start: auto;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    white-space: nowrap;
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+
+  ul {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li + li {
+    margin-top: 0;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.5rem;
+    margin-inline: -0.5rem;
+    border-radius: 0.375rem;
+    color: var(--sl-color-white);
+    text-decoration: none;
+    font-size: var(--sl-text-sm);
+  }
+
+  a:hover,
+  a:focus-visible {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text-accent);
+  }
+
+  a :global(.arrow) {
+    margin-inline-start: auto;
+    opacity: 0.4;
+    flex: none;
+  }
+
+  a:hover :global(.arrow) {
+    opacity: 1;
+  }
+
+  .badge {
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    font-size: var(--sl-text-2xs, 0.7rem);
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+  }
+
+  .badge.success {
+    border-color: var(--sl-color-green);
+    color: var(--sl-color-green-high);
+    background: var(--sl-color-green-low);
+  }
+
+  .badge.caution {
+    border-color: var(--sl-color-orange);
+    color: var(--sl-color-orange-high);
+    background: var(--sl-color-orange-low);
+  }
+
+  .badge.tip {
+    border-color: var(--sl-color-purple);
+    color: var(--sl-color-purple-high);
+    background: var(--sl-color-purple-low);
+  }
+
+  .more {
+    padding: 0.4rem 0;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>

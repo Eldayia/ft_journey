@@ -1,0 +1,184 @@
+---
+title: "Mémoire dynamique : malloc, calloc, free"
+description: "Tout ce qu'il faut savoir sur malloc, calloc et free pour Libft :
+  stack et heap, vérifications, tableaux de chaînes, fuites et outils pour les
+  traquer."
+sidebar:
+  order: 1
+  label: malloc, calloc, free
+ft_sources:
+  - 04_Conaissances/Programmation/C/free.md
+  - 04_Conaissances/Programmation/C/ft_strmapi.md
+  - 02_Journal/2026-11-16.md
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Dans Libft, une bonne partie des fonctions renvoient une nouvelle chaîne ou un nouveau nœud : `ft_strdup`, `ft_substr`, `ft_strjoin`, `ft_split`, `ft_itoa`, `ft_lstnew`… Toutes reposent sur `malloc`, et presque toutes les erreurs de moulinette que j'ai vues viennent d'une allocation mal comptée, pas vérifiée ou jamais libérée. Cette page rassemble les règles à connaître.
+
+## Stack ou heap ?
+
+| | Stack (pile) | Heap (tas) |
+|---|---|---|
+| Qui alloue ? | Le compilateur, automatiquement | Toi, avec `malloc` / `calloc` |
+| Durée de vie | Jusqu'à la fin de la fonction | Jusqu'au `free` |
+| Taille | Connue à la compilation, limitée (~8 Mo) | Choisie à l'exécution, grande |
+| Exemple | `char buf[42];` | `char *s = malloc(42);` |
+
+:::danger[Ne jamais renvoyer l'adresse d'une variable locale]
+```c
+char	*bad(void)
+{
+	char	buf[10] = "hello";
+
+	return (buf); // buf disparaît à la fin de la fonction
+}
+```
+C'est pour ça que `ft_strdup` ou `ft_itoa` doivent allouer sur le heap : la chaîne doit survivre au retour de la fonction.
+:::
+
+## malloc
+
+```c
+#include <stdlib.h>
+
+void	*malloc(size_t size);
+```
+
+`malloc` réserve `size` **octets** et renvoie un pointeur vers le début de la zone, **non initialisée** (elle contient n'importe quoi), ou `NULL` si l'allocation échoue.
+
+### Les trois réflexes
+
+<Steps>
+
+1. **Compter en octets** : multiplier par `sizeof` du type pointé.
+
+   ```c
+   int	*tab = malloc(sizeof(int) * n);
+   ```
+
+2. **Penser au `'\0'`** : une chaîne de `len` caractères occupe `len + 1` octets.
+
+   ```c
+   char	*s = malloc(sizeof(char) * (len + 1));
+   ```
+
+3. **Vérifier le retour** avant le moindre accès.
+
+   ```c
+   if (!s)
+   	return (NULL);
+   ```
+
+</Steps>
+
+:::caution[Attention aux parenthèses]
+`sizeof(int) * n + 1` alloue `4n + 1` octets, pas `n + 1` entiers. Avec `char` ça passe par chance (`sizeof(char)` vaut 1), mais prends l'habitude d'écrire `sizeof(type) * (n + 1)`.
+:::
+
+### Le bug qui m'a coûté une moulinette
+
+Mon premier `ft_strmapi` ne vérifiait pas le retour de `malloc`. Il marchait parfaitement… jusqu'à ce que la moulinette simule un échec d'allocation. Correction :
+
+```c title="ft_strmapi.c (extrait)" ins={2-3}
+	out = malloc(sizeof(char) * (ft_strlen(s) + 1));
+	if (!out)
+		return (NULL);
+	/* … appliquer f à chaque caractère … */
+```
+
+Les testeurs (et certains évaluateurs) forcent `malloc` à renvoyer `NULL` : **chaque** `malloc` doit être suivi d'un test.
+
+## calloc
+
+```c
+void	*calloc(size_t nmemb, size_t size);
+```
+
+`calloc` alloue `nmemb` éléments de `size` octets **et les met à zéro**. Deux subtilités pour `ft_calloc` :
+
+- **Débordement** : si `nmemb * size` dépasse `SIZE_MAX`, le produit « reboucle » et on alloue trop peu. Le vrai `calloc` renvoie `NULL` dans ce cas.
+- **Taille 0** : le sujet demande que `ft_calloc(0, 0)` renvoie un pointeur qu'on peut passer à `free` sans erreur. `malloc(0)` sur Linux renvoie justement un pointeur unique, libérable.
+
+```c title="ft_calloc.c (extrait)"
+	if (size != 0 && nmemb > SIZE_MAX / size)
+		return (NULL);
+	/* … allouer, vérifier, mettre à zéro … */
+```
+
+:::note
+`SIZE_MAX` est défini dans `<stdint.h>`. Si ta version du sujet l'interdit, la variante `nmemb * size / size != nmemb` fait le même travail.
+:::
+
+## free
+
+```c
+void	free(void *ptr);
+```
+
+`free` rend au système une zone obtenue par `malloc`, `calloc` ou `realloc`. Les règles :
+
+| Règle | Pourquoi |
+|---|---|
+| Un `malloc` = un `free` | Sinon : fuite mémoire |
+| `free(NULL)` ne fait rien | Pas besoin de tester avant |
+| Jamais deux `free` sur le même pointeur | *Double free* : crash ou corruption |
+| Ne plus utiliser un pointeur après `free` | *Use after free* : comportement indéfini |
+| Ne libérer que ce qui vient de `malloc` | `free` sur une chaîne littérale ou un tableau local = crash |
+
+Bonne habitude : remettre le pointeur à `NULL` après l'avoir libéré, surtout quand on le reçoit par adresse (c'est exactement ce que fait `ft_lstclear` avec `*lst = NULL`).
+
+### Libérer un tableau de chaînes
+
+Le cas typique est `ft_split`, qui renvoie un `char **`. Il faut libérer **chaque ligne, puis le tableau** — dans cet ordre, sinon on perd l'accès aux lignes.
+
+```c title="free_tab.c (extrait)"
+	while (tab[i])
+		free(tab[i++]);   /* d'abord chaque ligne… */
+	free(tab);            /* …puis le tableau lui-même */
+```
+
+:::tip[ft_split et l'échec en plein milieu]
+Si l'allocation du mot n°3 échoue, les mots 0 à 2 et le tableau sont déjà alloués. Avant de renvoyer `NULL`, il faut tout libérer — d'où l'intérêt d'avoir un `free_tab` en fonction `static` dans `ft_split.c`.
+:::
+
+## Traquer les fuites
+
+### Valgrind
+
+Compile avec `-g` pour avoir les numéros de ligne, puis :
+
+```sh
+valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./test
+```
+
+Ce qu'il faut lire dans le résumé :
+
+- `definitely lost` : un bloc alloué dont plus aucun pointeur ne connaît l'adresse. **Vraie fuite, à corriger.**
+- `indirectly lost` : perdu parce que son « parent » est perdu (typiquement les nœuds suivants d'une liste).
+- `Invalid read / write of size N` : accès hors de la zone allouée — souvent un `+ 1` oublié pour le `'\0'`.
+- `Conditional jump depends on uninitialised value` : lecture d'une zone `malloc` jamais remplie.
+
+### AddressSanitizer
+
+Plus rapide que Valgrind et intégré au compilateur :
+
+```sh
+cc -Wall -Wextra -Werror -g -fsanitize=address main.c -L. -lft -o test
+./test
+```
+
+Le programme s'arrête au premier accès invalide avec la ligne exacte. Ne pas le laisser dans le Makefile rendu.
+
+:::note[Pour aller plus loin]
+Quand Valgrind te donne une ligne mais que tu ne comprends pas *pourquoi* ça déborde, le débogueur prend le relais. Tout est détaillé dans le [guide de débogage](/debogage/) : [Valgrind](/debogage/valgrind/), [GDB](/debogage/gdb/) et [LLDB](/debogage/lldb/).
+:::
+
+## À retenir
+
+- `malloc` compte en **octets**, ne remet rien à zéro, peut renvoyer `NULL`.
+- Toujours `len + 1` pour une chaîne, toujours vérifier le retour.
+- `calloc` = `malloc` + mise à zéro + protection contre le débordement.
+- Libérer dans l'ordre inverse de la construction : contenu, puis conteneur.
+- Valgrind ou `-fsanitize=address` avant chaque rendu.

@@ -1,0 +1,385 @@
+---
+title: "GDB : le débogueur GNU"
+description: "Tutoriel GDB en français : trouver un segfault avec la backtrace,
+  breakpoints, pas à pas, inspecter variables et mémoire, watchpoints, core
+  dumps, mode TUI et forks."
+sidebar:
+  order: 1
+  label: GDB
+ft_sources:
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+---
+
+import { Tabs, TabItem, LinkCard } from '@astrojs/starlight/components';
+
+GDB (*GNU Debugger*) est le débogueur standard sous Linux. Cette page suit le [programme fil rouge](/debogage/#le-programme-fil-rouge) : compile-le avec `cc -g3 -O0 main.c -o prog` et garde-le ouvert à côté. Toutes les sorties ci-dessous sont réelles (seules les adresses changeront chez toi).
+
+## Lancer GDB
+
+```sh
+gdb ./prog                      # puis `run hello world` dans GDB
+gdb --args ./prog hello world   # arguments donnés d'avance, puis `run`
+gdb -q ./prog                   # -q : sans la bannière de bienvenue
+```
+
+L'invite `(gdb)` attend des commandes. Quelques réflexes :
+
+- presque toutes les commandes ont un raccourci (`run` → `r`, `break` → `b`, `next` → `n`…) ;
+- **Entrée** sur une ligne vide répète la dernière commande ;
+- `Tab` complète les noms de commandes, de fonctions et de variables ;
+- `help <commande>` donne l'aide en ligne ;
+- `quit` (ou `q`, ou `Ctrl+D`) pour sortir.
+
+## 1. Trouver un crash
+
+```txt
+(gdb) run
+Starting program: /home/moi/prog hello world
+HELLO
+WORLD
+
+Program received signal SIGSEGV, Segmentation fault.
+0x000055555555516b in ft_strlen (s=0x0) at main.c:9
+9		while (s[i])
+```
+
+Sans rien faire d'autre, GDB dit déjà l'essentiel : le crash a lieu dans `ft_strlen`, ligne 9, et le paramètre `s` vaut `0x0`, c'est-à-dire `NULL`. Lire `s[i]` déréférence un pointeur nul.
+
+### La backtrace
+
+`ft_strlen` est innocente : quelqu'un lui a passé `NULL`. La **backtrace** (`bt`) affiche la pile d'appels, de la fonction en cours jusqu'à `main` :
+
+```txt
+(gdb) bt
+#0  0x000055555555516b in ft_strlen (s=0x0) at main.c:9
+#1  0x0000555555555190 in dup_upper (s=0x0) at main.c:19
+#2  0x000055555555527a in main (argc=3, argv=0x7fffffffd7d8) at main.c:43
+```
+
+Chaque ligne est une *frame* : `dup_upper` a reçu `NULL` aussi, donc le problème vient de `main`, ligne 43.
+
+### Se déplacer dans la pile
+
+```txt
+(gdb) frame 2
+#2  0x000055555555527a in main (argc=3, argv=0x7fffffffd7d8) at main.c:43
+43			res = dup_upper(argv[i]);
+(gdb) print i
+$1 = 3
+(gdb) print argc
+$2 = 3
+(gdb) print argv[i]
+$3 = 0x0
+```
+
+`i` vaut 3 alors qu'il n'y a que `argv[0]` à `argv[2]` : la boucle `while (i <= argc)` fait un tour de trop, et `argv[argc]` vaut toujours `NULL`.
+
+:::tip[Bug n°1 trouvé]
+Remplacer `i <= argc` par `i < argc` ligne 41. Pour naviguer dans la pile, `up` et `down` montent et descendent d'une frame ; `frame` seul rappelle où l'on est.
+:::
+
+## 2. Les breakpoints
+
+Un **breakpoint** arrête le programme juste *avant* d'exécuter une ligne.
+
+```txt
+(gdb) break dup_upper           # au début d'une fonction
+Breakpoint 1 at 0x1184: file main.c, line 19.
+(gdb) break main.c:31           # sur une ligne précise
+(gdb) info breakpoints          # lister
+Num     Type           Disp Enb Address            What
+1       breakpoint     keep y   0x0000555555555184 in dup_upper at main.c:19
+2       breakpoint     keep y   0x000055555555522f in dup_upper at main.c:31
+(gdb) disable 2                 # désactiver sans supprimer
+(gdb) enable 2
+(gdb) delete 2                  # supprimer (delete seul : tous)
+```
+
+Une fois les breakpoints posés, `run` lance le programme, qui s'arrête au premier :
+
+```txt
+(gdb) run hello
+Breakpoint 1, dup_upper (s=0x7fffffffdd7d "hello") at main.c:19
+19		out = malloc(ft_strlen(s));
+```
+
+:::tip[`start`]
+`start` pose un breakpoint temporaire sur `main` et lance le programme : pratique pour démarrer pas à pas depuis le début.
+:::
+
+### Breakpoints conditionnels
+
+Dans une boucle de 1000 tours, on veut s'arrêter seulement au tour qui pose problème :
+
+```txt
+(gdb) break main.c:26 if i == 3
+(gdb) condition 1 i == 3        # ajouter une condition au breakpoint n°1
+(gdb) condition 1               # la retirer
+(gdb) ignore 1 10               # ignorer les 10 prochains passages
+```
+
+### Des commandes automatiques
+
+`commands` exécute des commandes chaque fois qu'un breakpoint est atteint — un `printf` sans recompiler :
+
+```txt
+(gdb) break main.c:29
+(gdb) commands
+> silent
+> printf "i=%lu out[i]=%c\n", i, out[i]
+> continue
+> end
+```
+
+## 3. Avancer pas à pas
+
+| Commande | Raccourci | Effet |
+|---|---|---|
+| `next` | `n` | Exécute la ligne, **sans entrer** dans les fonctions appelées |
+| `step` | `s` | Exécute la ligne, **en entrant** dans les fonctions appelées |
+| `finish` | `fin` | Termine la fonction en cours et affiche sa valeur de retour |
+| `continue` | `c` | Reprend jusqu'au prochain breakpoint |
+| `until 31` | `u 31` | Continue jusqu'à la ligne 31 (pratique pour sortir d'une boucle) |
+| `advance dup_upper` | | Continue jusqu'à une fonction ou une ligne |
+| `list` | `l` | Affiche le code autour de la position actuelle |
+
+```txt
+(gdb) next
+20		if (!out)
+(gdb) print ft_strlen(s)
+$1 = 5
+(gdb) until 31
+dup_upper (s=0x7fffffffdd7d "hello") at main.c:31
+31		out[i] = '\0';
+(gdb) print i
+$2 = 5
+```
+
+:::caution[Bug n°2 trouvé]
+`malloc(ft_strlen(s))` a réservé **5** octets pour `"hello"`, et la ligne 31 écrit dans `out[5]`, le **6ᵉ**. Il manque la place du `'\0'` : `malloc(sizeof(char) * (ft_strlen(s) + 1))`. Le programme ne crashe pas pour autant — `malloc` réserve souvent un peu plus que demandé — c'est pour ça que ce genre de bug passe inaperçu sans [Valgrind](/debogage/valgrind/).
+:::
+
+`step` sur une fonction de la libc (`printf`, `malloc`…) peut t'emmener dans un code sans source : `finish` pour en ressortir.
+
+## 4. Inspecter les données
+
+### Variables et expressions
+
+`print` (ou `p`) évalue **n'importe quelle expression C**, y compris des appels de fonction :
+
+```txt
+(gdb) print s
+$1 = 0x7fffffffdd7d "hello"
+(gdb) print s[1]
+$2 = 101 'e'
+(gdb) print ft_strlen(s) + 1
+$3 = 6
+(gdb) print $1                  # réutiliser un résultat précédent
+```
+
+Formats : `p/x` hexadécimal, `p/d` décimal, `p/c` caractère, `p/t` binaire.
+
+```txt
+(gdb) info locals               # toutes les variables locales
+res = 0x55555555a040 "WORLD"
+i = 3
+(gdb) info args                 # les paramètres de la fonction
+(gdb) ptype t_list              # la définition d'un type
+(gdb) whatis out                # juste le type d'une expression
+```
+
+### Tableaux
+
+Un `char *` s'affiche comme une chaîne, mais pour un `int *` ou un `char **`, GDB ne montre que l'adresse. L'opérateur `@` affiche N éléments :
+
+```txt
+(gdb) print *argv@argc
+$1 = {0x7fffffffdd70 "/home/moi/prog", 0x7fffffffdd7d "hello", 0x7fffffffdd83 "world"}
+(gdb) print *tab@5
+$2 = {1, 2, 3, 4, 5}
+(gdb) print out[0]@6
+```
+
+### Afficher à chaque arrêt
+
+```txt
+(gdb) display i
+(gdb) display out[i]
+(gdb) info display
+(gdb) undisplay 1
+```
+
+### Lire la mémoire brute
+
+`x` (*examine*) lit la mémoire telle quelle. Format : `x/<nombre><format><taille> adresse`.
+
+```txt
+(gdb) x/8xb out
+0x555555559010:	0x48	0x45	0x4c	0x4c	0x4f	0x00	0x00	0x00
+(gdb) x/s out
+0x555555559010:	"HELLO"
+```
+
+| Format | | Taille | |
+|---|---|---|---|
+| `x` | hexadécimal | `b` | 1 octet |
+| `d` | décimal | `h` | 2 octets |
+| `c` | caractère | `w` | 4 octets |
+| `s` | chaîne | `g` | 8 octets |
+
+### Modifier en direct
+
+```txt
+(gdb) set var i = 0
+(gdb) print out[0] = 'X'
+(gdb) call ft_strlen("test")
+```
+
+Utile pour tester une hypothèse (« et si `i` valait 0 ici ? ») sans recompiler.
+
+### Les listes chaînées
+
+Avec les [listes de Libft](/c/listes-chainees/), `content` est un `void *` : il faut le *caster* pour le lire.
+
+```txt
+(gdb) print *list
+$1 = {content = 0x5555555592a0, next = 0x5555555592c0}
+(gdb) print (char *)list->content
+$2 = 0x5555555592a0 "zero"
+(gdb) print *list->next
+(gdb) print list->next->next->next
+$3 = (struct s_list *) 0x0
+```
+
+## 5. Les watchpoints
+
+Un **watchpoint** arrête le programme quand une valeur **change**, quelle que soit la ligne qui la modifie. C'est l'outil pour « qui écrase ma variable ? ».
+
+```txt
+(gdb) break dup_upper
+(gdb) run hello
+(gdb) next
+(gdb) watch out[2]
+Hardware watchpoint 2: out[2]
+(gdb) continue
+
+Hardware watchpoint 2: out[2]
+
+Old value = 0 '\000'
+New value = 76 'L'
+dup_upper (s=0x7fffffffdd7d "hello") at main.c:26
+26				out[i] = s[i] - 32;
+```
+
+- `watch` : à l'écriture ;
+- `rwatch` : à la lecture ;
+- `awatch` : aux deux.
+
+:::note
+Un watchpoint sur une variable locale est supprimé dès qu'on quitte sa fonction. Pose-le une fois arrivé dans la bonne fonction. Pour surveiller une adresse quelle que soit la portée : `watch -l out[2]`.
+:::
+
+## 6. Analyser un crash après coup
+
+Quand un programme crashe hors du débogueur, le système peut en garder une photo, le **core dump**. On l'ouvre dans GDB pour voir l'état au moment du crash (sans pouvoir avancer).
+
+<Tabs syncKey="os">
+<TabItem label="Arch">
+
+Arch utilise `systemd-coredump`, qui conserve les crashs automatiquement :
+
+```sh
+./prog hello world      # segmentation fault (core dumped)
+coredumpctl list        # les derniers crashs
+coredumpctl gdb         # ouvre le dernier dans GDB
+```
+
+</TabItem>
+<TabItem label="Debian / Ubuntu">
+
+```sh
+ulimit -c unlimited     # autoriser les core dumps dans ce shell
+./prog hello world      # segmentation fault (core dumped)
+gdb ./prog core
+```
+
+Pas de fichier `core` ? Regarde `cat /proc/sys/kernel/core_pattern` : il est peut-être envoyé à `apport` ou à `systemd-coredump`.
+
+</TabItem>
+</Tabs>
+
+Dans le core : `bt`, `frame`, `print`, `info locals` marchent normalement.
+
+## 7. L'interface TUI
+
+GDB a un mode plein écran qui affiche le code source au-dessus de l'invite, avec la ligne courante surlignée.
+
+```sh
+gdb -tui ./prog
+```
+
+| Commande / touche | Effet |
+|---|---|
+| `Ctrl+X A` | Activer / désactiver la TUI |
+| `layout src` | Code source |
+| `layout asm` | Assembleur |
+| `layout split` | Les deux |
+| `layout regs` | Registres |
+| `focus cmd` | Les flèches naviguent dans l'historique des commandes |
+| `Ctrl+L` | Redessiner l'écran (si les `printf` du programme l'ont brouillé) |
+
+## 8. Pour plus tard : processus et signaux
+
+Dans `pipex`, `minitalk` ou `minishell`, les bugs se cachent souvent dans un processus enfant ou un gestionnaire de signal.
+
+```txt
+(gdb) set follow-fork-mode child     # suivre l'enfant après fork()
+(gdb) set detach-on-fork off         # garder parent et enfant sous contrôle
+(gdb) info inferiors                 # lister les processus suivis
+(gdb) inferior 2                     # passer à l'enfant
+(gdb) catch fork                     # s'arrêter à chaque fork
+(gdb) catch exec                     # s'arrêter à chaque execve
+(gdb) handle SIGUSR1 nostop noprint pass   # laisser passer un signal
+```
+
+S'attacher à un programme déjà lancé (un serveur `minitalk` par exemple) :
+
+```sh
+gdb -p $(pidof server)
+```
+
+Si GDB répond `ptrace: Operation not permitted` :
+
+```sh
+echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+```
+
+## Configuration : `~/.gdbinit`
+
+Lu à chaque lancement :
+
+```txt title="~/.gdbinit"
+set debuginfod enabled off
+set print pretty on
+set history save on
+set history filename ~/.gdb_history
+set confirm off
+set pagination off
+```
+
+`print pretty` affiche les structures sur plusieurs lignes, `history save` garde l'historique entre deux sessions (flèche du haut).
+
+## Dépannage
+
+| Message | Cause | Solution |
+|---|---|---|
+| `No symbol table is loaded` | Compilé sans `-g` | Recompiler avec `-g3` |
+| `<optimized out>` | Optimisations actives | Ajouter `-O0` |
+| `Cannot access memory at address 0x0` | On essaie d'afficher un pointeur `NULL` | C'est probablement ton bug |
+| `No such file or directory` dans `printf` / `malloc` | Sources de la libc absentes | Normal : `finish` pour ressortir |
+| `Make breakpoint pending on future shared library load?` | Fonction introuvable (faute de frappe, ou dans une lib pas encore chargée) | Vérifier avec `info functions ft_` |
+| `ptrace: Operation not permitted` | Restriction de sécurité Yama | Voir `ptrace_scope` ci-dessus |
+
+Toutes les commandes résumées sur une page : [l'antisèche](/debogage/antiseche/).
+
+<LinkCard title="Documentation officielle de GDB" href="https://sourceware.org/gdb/current/onlinedocs/gdb.html/" description="Le manuel complet (en anglais)." />

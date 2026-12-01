@@ -1,0 +1,144 @@
+---
+title: Antisèche GDB, LLDB et Valgrind
+description: Toutes les commandes essentielles de GDB, LLDB et Valgrind sur une
+  seule page, côte à côte.
+sidebar:
+  order: 4
+  label: Antisèche
+ft_sources: []
+---
+
+Toutes les commandes du guide sur une page. Pour les explications, voir [GDB](/debogage/gdb/), [LLDB](/debogage/lldb/) et [Valgrind](/debogage/valgrind/).
+
+## Compiler
+
+```sh
+cc -Wall -Wextra -Werror -g3 -O0 *.c -o prog        # pour GDB, LLDB, Valgrind
+cc -Wall -Wextra -Werror -g3 -fsanitize=address *.c -o prog   # pour ASan
+```
+
+## GDB et LLDB
+
+### Démarrer
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Ouvrir un programme | `gdb ./prog` | `lldb ./prog` |
+| Avec des arguments | `gdb --args ./prog a b` | `lldb -- ./prog a b` |
+| Lancer | `run` / `r` | `run` / `r` |
+| Lancer avec arguments | `r a b` | `r a b` |
+| Lancer et s'arrêter dans `main` | `start` | `b main` puis `r` |
+| S'attacher à un processus | `gdb -p PID` | `lldb -p PID` |
+| Ouvrir un core dump | `gdb ./prog core` | `lldb ./prog -c core` |
+| Quitter | `q` | `q` |
+
+### Breakpoints
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Sur une fonction | `b ft_split` | `b ft_split` |
+| Sur une ligne | `b main.c:42` | `b main.c:42` |
+| Conditionnel | `b main.c:42 if i == 3` | `br s -f main.c -l 42 -c 'i == 3'` |
+| Ajouter une condition | `condition 1 i == 3` | `br mod -c 'i == 3' 1` |
+| Lister | `info breakpoints` / `i b` | `br list` / `br l` |
+| Désactiver / activer | `disable 1` / `enable 1` | `br dis 1` / `br en 1` |
+| Supprimer | `delete 1` / `d 1` | `br del 1` |
+| Sur toutes les `ft_lst*` | `rbreak ^ft_lst` | `br s -r '^ft_lst'` |
+
+### Avancer
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Ligne suivante (sans entrer) | `next` / `n` | `next` / `n` |
+| Ligne suivante (en entrant) | `step` / `s` | `step` / `s` |
+| Sortir de la fonction | `finish` | `finish` |
+| Continuer | `continue` / `c` | `continue` / `c` |
+| Jusqu'à une ligne | `until 42` | `thread until 42` |
+| Voir le code | `list` / `l` | `list` / `l` |
+| Répéter la dernière commande | Entrée | Entrée |
+
+### Pile d'appels
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Backtrace | `bt` | `bt` |
+| Aller à la frame N | `frame 2` / `f 2` | `frame select 2` / `f 2` |
+| Monter / descendre | `up` / `down` | `up` / `down` |
+
+### Données
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Afficher une expression | `p var` | `p var` |
+| En hexadécimal | `p/x var` | `p/x var` |
+| Variables locales | `info locals` | `v` (`frame variable`) |
+| Paramètres | `info args` | `v` |
+| N éléments d'un tableau | `p *tab@n` | `parray n tab` |
+| Mémoire brute | `x/16xb ptr` | `x/16xb ptr` |
+| Chaîne en mémoire | `x/s ptr` | `x/s ptr` |
+| Contenu d'un nœud | `p (char *)lst->content` | `p (char *)lst->content` |
+| Afficher à chaque arrêt | `display var` | `display var` |
+| Modifier | `set var x = 1` | `expr x = 1` |
+| Type d'une variable | `whatis var` | `v -T var` |
+| Définition d'un type | `ptype t_list` | `type lookup t_list` |
+
+### Watchpoints
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Arrêt à l'écriture | `watch var` | `w s v var` |
+| Arrêt à l'écriture d'une adresse | `watch -l out[2]` | `w s e -s 1 -- &out[2]` |
+| Arrêt à la lecture | `rwatch var` | `w s v -w read var` |
+| Lister | `info watchpoints` | `w l` |
+| Supprimer | `delete 2` | `w del 1` |
+
+### Processus
+
+| Action | GDB | LLDB |
+|---|---|---|
+| Suivre l'enfant après `fork` | `set follow-fork-mode child` | `settings set target.process.follow-fork-mode child` |
+| Laisser passer un signal | `handle SIGUSR1 nostop noprint pass` | `pro hand SIGUSR1 -s false -n false -p true` |
+| Interface plein écran | `gdb -tui` / `Ctrl+X A` | `gui` |
+
+## Valgrind
+
+### La commande de base
+
+```sh
+valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./prog
+```
+
+### Options
+
+| Option | Effet |
+|---|---|
+| `--leak-check=full` | Détail de chaque fuite |
+| `--show-leak-kinds=all` | Toutes les catégories de fuites |
+| `--track-origins=yes` | Origine des valeurs non initialisées |
+| `--track-fds=yes` | Descripteurs de fichiers non fermés |
+| `--trace-children=yes` | Suivre les processus enfants |
+| `--log-file=vg.log` | Rapport dans un fichier |
+| `--suppressions=f.supp` | Ignorer des erreurs connues (readline…) |
+| `--vgdb=yes --vgdb-error=0` | S'arrêter dans GDB à chaque erreur |
+| `-q` / `-s` | Silencieux / résumé des erreurs |
+| `--tool=helgrind` | Erreurs de threads (`philosophers`) |
+
+### Messages
+
+| Message | Cause probable |
+|---|---|
+| `Invalid write/read of size N` … `0 bytes after a block` | Débordement : `+ 1` oublié, `<=` au lieu de `<` |
+| `Invalid read` … `inside a block … free'd` | Utilisation après `free` |
+| `Invalid free()` | Double `free`, ou `free` d'une adresse non allouée |
+| `Conditional jump … uninitialised value` | Lecture d'une zone `malloc` jamais remplie |
+| `Address 0x0 is not stack'd, malloc'd` | Déréférencement de `NULL` |
+| `definitely lost` | `free` oublié |
+| `indirectly lost` | Perdu via un bloc parent perdu (listes, tableaux de chaînes) |
+| `still reachable` | Pointeur encore connu mais jamais libéré |
+
+### Objectif avant chaque rendu
+
+```txt
+All heap blocks were freed -- no leaks are possible
+ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+```

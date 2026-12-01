@@ -1,0 +1,124 @@
+/*
+ * Barre de navigation repliable (ordinateur uniquement).
+ *
+ * Repliée : une fine bande avec une icône de menu.
+ * Survol (ou focus clavier) : elle se déplie par-dessus le contenu,
+ * sans décaler la page. Sur mobile et sur les écrans tactiles sans survol,
+ * le comportement de Starlight (menu burger / barre fixe) est conservé.
+ *
+ * Ces règles ne sont pas dans une @layer : elles priment sur les styles
+ * de Starlight, déclarés dans @layer starlight.*.
+ */
+
+@media (min-width: 50rem) and (hover: hover) {
+  /*
+   * html:root (0,2,1) : Starlight déclare --sl-content-inline-start dans un
+   * <style> non « layer » compilé en [data-astro-cid-…][data-has-sidebar]
+   * (0,2,0). Un simple html[data-has-sidebar] (0,1,1) perdait, et la colonne
+   * de contenu restait décalée de toute la largeur de la barre dépliée.
+   */
+  html:root[data-has-sidebar] {
+    --ft-rail-width: 3.25rem;
+    --ft-sidebar-delay: 0.3s;
+    --sl-content-inline-start: var(--ft-rail-width);
+    /* Contenu un peu plus large : il récupère une partie de la place libérée. */
+    --sl-content-width: 52rem;
+  }
+
+  /*
+   * Starlight dimensionne la colonne de contenu comme si la barre faisait
+   * toujours --sl-sidebar-width, puis aligne le texte contre la table des
+   * matières : la place libérée par le repli restait vide à gauche.
+   * On donne à la colonne tout l'espace entre la bande et la table des
+   * matières, et on y centre le contenu.
+   */
+  @media (min-width: 72rem) {
+    html[data-has-sidebar] .right-sidebar-container {
+      width: var(--sl-sidebar-width);
+    }
+
+    html[data-has-sidebar][data-has-toc] .main-pane {
+      width: calc(100% - var(--sl-sidebar-width));
+      --sl-content-margin-inline: auto;
+    }
+  }
+
+  .sidebar-pane {
+    width: var(--ft-rail-width);
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    transition:
+      width 0.22s ease var(--ft-sidebar-delay),
+      box-shadow 0.22s ease var(--ft-sidebar-delay);
+  }
+
+  /* Le contenu garde sa largeur finale : pas de retour à la ligne pendant l'animation. */
+  .sidebar-content {
+    width: var(--sl-sidebar-width);
+    opacity: 0;
+    transition: opacity 0.15s ease var(--ft-sidebar-delay);
+  }
+
+  /* Icône de menu + libellé vertical, visibles uniquement replié. */
+  .sidebar-pane::before,
+  .sidebar-pane::after {
+    position: absolute;
+    /* left et non inset-inline-start : en écriture verticale, « inline » devient vertical. */
+    left: calc(var(--ft-rail-width) / 2);
+    translate: -50% 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease var(--ft-sidebar-delay);
+  }
+
+  .sidebar-pane::before {
+    content: '';
+    top: 1.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    background-color: var(--sl-color-gray-3);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .sidebar-pane::after {
+    content: 'Navigation';
+    top: 3.5rem;
+    writing-mode: vertical-rl;
+    font-size: var(--sl-text-xs);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+
+  /* Dépliée : au survol, ou quand on y navigue au clavier. */
+  .sidebar-pane:hover,
+  .sidebar-pane:has(:focus-visible) {
+    width: var(--sl-sidebar-width);
+    overflow-y: auto;
+    box-shadow: 0.5rem 0 1.5rem rgb(0 0 0 / 0.25);
+    transition-delay: 0.05s;
+  }
+
+  .sidebar-pane:hover .sidebar-content,
+  .sidebar-pane:has(:focus-visible) .sidebar-content {
+    opacity: 1;
+    transition-delay: 0.1s;
+  }
+
+  .sidebar-pane:hover::before,
+  .sidebar-pane:hover::after,
+  .sidebar-pane:has(:focus-visible)::before,
+  .sidebar-pane:has(:focus-visible)::after {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-pane,
+  .sidebar-content,
+  .sidebar-pane::before,
+  .sidebar-pane::after {
+    transition: none !important;
+  }
+}

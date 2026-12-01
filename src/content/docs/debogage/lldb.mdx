@@ -1,0 +1,343 @@
+---
+title: "LLDB : le débogueur LLVM"
+description: "Tutoriel LLDB en français : trouver un segfault, breakpoints, pas
+  à pas, variables, mémoire, watchpoints, core dumps et interface gui, avec les
+  équivalences GDB."
+sidebar:
+  order: 2
+  label: LLDB
+ft_sources:
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+---
+
+import { Tabs, TabItem, LinkCard } from '@astrojs/starlight/components';
+
+LLDB est le débogueur du projet LLVM, celui qui accompagne `clang`. C'est le débogueur par défaut sur macOS, et il fonctionne très bien sous Linux. Cette page suit le même parcours que [la page GDB](/debogage/gdb/) sur le [programme fil rouge](/debogage/#le-programme-fil-rouge) : compile-le avec `cc -g3 -O0 main.c -o prog`. Les sorties ci-dessous sont réelles.
+
+## La logique des commandes
+
+Là où GDB a des commandes courtes et variées, LLDB suit une grammaire régulière : **nom, verbe, options**.
+
+```txt
+breakpoint set --name dup_upper
+breakpoint list
+watchpoint set variable i
+frame variable
+```
+
+C'est long à taper, mais LLDB accepte **n'importe quel préfixe non ambigu** (`br s -n dup_upper`) et fournit des alias proches de GDB (`b`, `n`, `s`, `c`, `bt`, `p`…). En pratique, on utilise surtout les alias.
+
+## Lancer LLDB
+
+```sh
+lldb ./prog                   # puis `run hello world`
+lldb -- ./prog hello world    # arguments donnés d'avance, puis `run`
+```
+
+Réflexes : **Entrée** répète la dernière commande, `Tab` complète, `help <commande>` pour l'aide, `quit` (ou `q`, `Ctrl+D`) pour sortir.
+
+## 1. Trouver un crash
+
+```txt
+(lldb) run
+HELLO
+WORLD
+Process 780485 stopped
+* thread #1, name = 'prog', stop reason = signal SIGSEGV: address not mapped to object (fault address=0x0)
+    frame #0: 0x000055555555516b prog`ft_strlen(s=0x0000000000000000) at main.c:9:10
+   6   		size_t	i;
+   7
+   8   		i = 0;
+-> 9   		while (s[i])
+    		        ^
+   10  			i++;
+   11  		return (i);
+   12  	}
+```
+
+LLDB montre directement le code autour du crash, avec une flèche sur la ligne et un `^` sous l'expression fautive. `fault address=0x0` et `s=0x0000000000000000` : on lit à travers un pointeur `NULL`.
+
+### La backtrace
+
+```txt
+(lldb) bt
+* thread #1, name = 'prog', stop reason = signal SIGSEGV: address not mapped to object (fault address=0x0)
+  * frame #0: 0x000055555555516b prog`ft_strlen(s=0x0000000000000000) at main.c:9:10
+    frame #1: 0x0000555555555190 prog`dup_upper(s=0x0000000000000000) at main.c:19:8
+    frame #2: 0x000055555555527a prog`main(argc=3, argv=0x00007fffffffd8b8) at main.c:43:9
+    frame #3: 0x00007ffff7c27781 libc.so.6`__libc_start_call_main(...)
+    ...
+```
+
+Les frames 3 et suivantes appartiennent à la libc, qui appelle `main` : on peut les ignorer. Le `NULL` vient de `main`, ligne 43.
+
+### Se déplacer dans la pile
+
+```txt
+(lldb) frame select 2
+frame #2: 0x000055555555527a prog`main(argc=3, argv=0x00007fffffffd8b8) at main.c:43:9
+   40  		i = 1;
+   41  		while (i <= argc)
+   42  		{
+-> 43  			res = dup_upper(argv[i]);
+(lldb) frame variable
+(int) argc = 3
+(char **) argv = 0x00007fffffffd8b8
+(char *) res = 0x0000555555559440 "WORLD"
+(int) i = 3
+(lldb) print argv[i]
+(char *) 0x0000000000000000
+```
+
+:::tip[Bug n°1 trouvé]
+`i` vaut 3 alors que `argv` ne va que de 0 à 2 : `while (i <= argc)` fait un tour de trop (`argv[argc]` vaut toujours `NULL`). Il faut `i < argc`. Raccourcis : `f 2` pour `frame select 2`, `up` / `down` pour se déplacer d'un cran.
+:::
+
+## 2. Les breakpoints
+
+```txt
+(lldb) breakpoint set --name dup_upper        # alias : b dup_upper
+Breakpoint 1: where = prog`dup_upper + 12 at main.c:19:8, address = 0x0000000000001184
+(lldb) breakpoint set --file main.c --line 31 # alias : b main.c:31
+(lldb) breakpoint list                        # alias : br l
+Current breakpoints:
+1: name = 'dup_upper', locations = 1, resolved = 1, hit count = 1
+  1.1: where = prog`dup_upper + 12 at main.c:19:8, address = 0x0000555555555184, resolved, hit count = 1
+(lldb) breakpoint disable 2
+(lldb) breakpoint enable 2
+(lldb) breakpoint delete 2                    # alias : br del 2
+```
+
+```txt
+(lldb) run hello
+* thread #1, name = 'prog', stop reason = breakpoint 1.1
+    frame #0: 0x0000555555555184 prog`dup_upper(s="hello") at main.c:19:8
+-> 19  		out = malloc(ft_strlen(s));
+```
+
+:::tip[Poser un breakpoint par motif]
+`breakpoint set --func-regex '^ft_lst'` pose un breakpoint sur **toutes** les fonctions dont le nom commence par `ft_lst`. Pratique pour suivre une Libft.
+:::
+
+### Breakpoints conditionnels
+
+```txt
+(lldb) breakpoint set --file main.c --line 26 --condition 'i == 3'
+(lldb) breakpoint modify --condition 'i == 3' 1   # sur un breakpoint existant
+(lldb) breakpoint modify --ignore-count 10 1      # ignorer 10 passages
+```
+
+### Des commandes automatiques
+
+```txt
+(lldb) breakpoint set --file main.c --line 29
+(lldb) breakpoint command add 1
+> frame variable i
+> continue
+> DONE
+```
+
+## 3. Avancer pas à pas
+
+| Commande longue | Alias | Effet |
+|---|---|---|
+| `thread step-over` | `next` / `n` | Ligne suivante **sans entrer** dans les fonctions |
+| `thread step-in` | `step` / `s` | Ligne suivante **en entrant** dans les fonctions |
+| `thread step-out` | `finish` | Termine la fonction en cours |
+| `process continue` | `continue` / `c` | Reprend jusqu'au prochain breakpoint |
+| `thread until 31` | | Continue jusqu'à la ligne 31 |
+| `source list` | `list` / `l` | Affiche le code |
+
+```txt
+(lldb) next
+-> 20  		if (!out)
+(lldb) print ft_strlen(s)
+(size_t) 5
+(lldb) thread until 31
+* thread #1, name = 'prog', stop reason = step until
+    frame #0: 0x000055555555522f prog`dup_upper(s="hello") at main.c:31:5
+-> 31  		out[i] = '\0';
+(lldb) print i
+(size_t) 5
+```
+
+:::caution[Bug n°2 trouvé]
+5 octets alloués pour `"hello"`, et la ligne 31 écrit dans `out[5]`, le 6ᵉ. Il manque le `+ 1` pour le `'\0'`. Ce débordement ne fait pas crasher le programme : seul [Valgrind](/debogage/valgrind/) le signale à coup sûr.
+:::
+
+## 4. Inspecter les données
+
+### `frame variable` ou `print` ?
+
+LLDB a deux façons d'afficher une valeur :
+
+- `frame variable` (alias `v`) lit directement les variables, **sans exécuter de code**. Rapide et sûr, mais limité aux variables et à leurs champs (`v out`, `v *list`, `v list->next`).
+- `print` (alias `p`, ou `expression`) **compile et exécute** une expression C complète : calculs, appels de fonction, casts.
+
+```txt
+(lldb) v
+(const char *) s = 0x00007fffffffdd7d "hello"
+(char *) out = 0x0000555555559010 "HELLO"
+(size_t) i = 5
+(lldb) print s[1]
+(const char) 'e'
+(lldb) print ft_strlen(s) + 1
+(size_t) 6
+(lldb) print/x 255
+(int) 0x000000ff
+(lldb) type lookup t_list            # définition d'un type
+```
+
+### Tableaux
+
+```txt
+(lldb) parray 3 argv
+(char **) $0 = 0x00007fffffffd8b8 {
+  [0] = 0x00007fffffffddc2 "/home/moi/prog"
+  [1] = 0x00007fffffffde3e "hello"
+  [2] = 0x00007fffffffde44 "world"
+}
+(lldb) parray 5 tab
+```
+
+### Afficher à chaque arrêt
+
+```txt
+(lldb) display i
+(lldb) display out[i]
+(lldb) target stop-hook list
+(lldb) undisplay 1
+```
+
+### Lire la mémoire brute
+
+LLDB accepte la syntaxe `x/` de GDB, ou la forme longue `memory read` :
+
+```txt
+(lldb) x/8xb out
+0x555555559010: 0x48 0x45 0x4c 0x4c 0x4f 0x00 0x00 0x00
+(lldb) x/s out
+(lldb) memory read --size 1 --count 8 --format x out
+```
+
+### Modifier en direct
+
+```txt
+(lldb) expression i = 0
+(lldb) expression out[0] = 'X'
+```
+
+### Les listes chaînées
+
+```txt
+(lldb) v *list
+(t_list) *list = {
+  content = 0x00005555555592a0
+  next = 0x00005555555592c0
+}
+(lldb) print (char *)list->content
+(char *) 0x00005555555592a0 "zero"
+(lldb) v *list->next
+```
+
+## 5. Les watchpoints
+
+```txt
+(lldb) b dup_upper
+(lldb) run hello
+(lldb) next
+(lldb) watchpoint set expression -s 1 -- &out[2]
+Watchpoint created: Watchpoint 1: addr = 0x555555559012, size = 1, state = enabled, type = m
+(lldb) continue
+
+Watchpoint 1 hit:
+old value: 0x0000000000000000
+new value: 0x000000000000004c
+* thread #1, name = 'prog', stop reason = watchpoint 1
+    frame #0: 0x00005555555551fb prog`dup_upper(s="hello") at main.c:26:11
+-> 26  				out[i] = s[i] - 32;
+(lldb) frame variable i
+(size_t) i = 2
+```
+
+`0x4c`, c'est `'L'` : on a trouvé la ligne qui écrit `out[2]`, au tour `i = 2`.
+
+:::caution[Préciser la taille]
+`watchpoint set expression` surveille par défaut **8 octets** à partir de l'adresse donnée. Pour un `char`, ajoute `-s 1` (comme ci-dessus), sinon le watchpoint se déclenche aussi pour `out[3]`, `out[4]`…
+:::
+
+Pour une variable : `watchpoint set variable i` (alias `w s v i`). Pour surveiller la lecture : `--watch read` ; les deux : `--watch read_write`.
+
+## 6. Analyser un crash après coup
+
+<Tabs syncKey="os">
+<TabItem label="Arch">
+
+```sh
+./prog hello world
+coredumpctl debug --debugger=lldb
+```
+
+</TabItem>
+<TabItem label="Debian / Ubuntu">
+
+```sh
+ulimit -c unlimited
+./prog hello world
+lldb ./prog -c core
+```
+
+</TabItem>
+<TabItem label="macOS">
+
+```sh
+ulimit -c unlimited
+./prog hello world
+lldb ./prog -c /cores/core.<pid>
+```
+
+</TabItem>
+</Tabs>
+
+## 7. L'interface `gui`
+
+LLDB intègre une interface plein écran (fenêtres de code, variables, pile) :
+
+```txt
+(lldb) b main
+(lldb) run
+(lldb) gui
+```
+
+Navigation aux flèches, `n` / `s` / `c` pour avancer, `Tab` pour changer de fenêtre, `Échap` pour revenir à l'invite.
+
+## 8. Pour plus tard : processus
+
+```txt
+(lldb) settings set target.process.follow-fork-mode child   # suivre l'enfant
+(lldb) process attach --pid 1234                           # ou : lldb -p 1234
+(lldb) process attach --name server --waitfor              # attendre le lancement
+(lldb) process handle SIGUSR1 --stop false --notify false --pass true
+```
+
+## Configuration : `~/.lldbinit`
+
+```txt title="~/.lldbinit"
+settings set stop-line-count-before 5
+settings set stop-line-count-after 5
+settings set target.x86-disassembly-flavor intel
+```
+
+## Dépannage
+
+| Symptôme | Cause | Solution |
+|---|---|---|
+| Pas de code source, seulement de l'assembleur | Compilé sans `-g` | Recompiler avec `-g3` |
+| `variable not available` | Optimisations actives | Ajouter `-O0` |
+| `Breakpoint 1: no locations (pending)` | Nom de fonction ou de fichier introuvable | Vérifier avec `image lookup -r -n ft_` |
+| `error: process exited` dès le `run` | Le programme se termine avant tout breakpoint | Poser `b main` avant `run` |
+| macOS : `attach failed` | Protections du système | Ne s'attacher qu'à ses propres programmes compilés en local |
+
+Pour passer de l'un à l'autre : [l'antisèche](/debogage/antiseche/) met GDB et LLDB côte à côte.
+
+<LinkCard title="Tutoriel officiel LLDB" href="https://lldb.llvm.org/use/tutorial.html" description="La logique des commandes expliquée en détail (en anglais)." />

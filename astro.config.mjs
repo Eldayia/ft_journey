@@ -10,6 +10,8 @@ export default defineConfig({
     starlight({
       title: 'ft_journey',
       description: 'Mon parcours à 42, mes projets et ressources',
+      customCss: ['./src/styles/sidebar.css'],
+      routeMiddleware: './src/routeData.ts',
       components: {
         SocialIcons: './src/components/HeaderLinks.astro',
       },
@@ -38,6 +40,10 @@ export default defineConfig({
         {
           label: 'Programmation C',
           items: [{ autogenerate: { directory: 'c' } }],
+        },
+        {
+          label: 'Guide de débogage',
+          items: [{ autogenerate: { directory: 'debogage' } }],
         },
         {
           label: 'Linux',

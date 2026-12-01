@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "ft_journey": {
+      "command": "node",
+      "args": ["/home/eldayia/Workspace/personal/sites/ft_journey/mcp/server.js"],
+      "env": { "FT_VAULT_PATH": "/home/eldayia/Workspace/notes/Knowledge", "FT_SITE_PATH": "/home/eldayia/Workspace/personal/sites/ft_journey" }
+    }
+  }
+}

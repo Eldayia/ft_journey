@@ -1,0 +1,166 @@
+---
+title: "Guide de débogage : GDB, LLDB et Valgrind"
+description: "Introduction au guide de débogage en C : à quoi servent GDB, LLDB
+  et Valgrind, comment les installer, compiler pour déboguer, et le programme
+  fil rouge du guide."
+sidebar:
+  order: 0
+  label: Introduction
+ft_sources:
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+  - 02_Journal/2026-11-16.md
+---
+
+import { CardGrid, Tabs, TabItem, LinkCard, Steps } from '@astrojs/starlight/components';
+
+Un `printf` bien placé règle beaucoup de bugs. Mais face à un `segmentation fault` sans indice, une fuite mémoire signalée par la moulinette ou une variable qui change « toute seule », il faut de vrais outils. Ce guide en présente trois, tous en français, avec des sorties réelles et un même programme fil rouge.
+
+## Trois outils, trois rôles
+
+| Outil | Ce qu'il fait | Quand le sortir |
+|---|---|---|
+| **GDB** | Débogueur GNU : arrête le programme, montre les variables, avance ligne par ligne | Un crash, un résultat faux, « je ne comprends pas ce que fait mon code » |
+| **LLDB** | Débogueur LLVM : même rôle que GDB, syntaxe différente | Sur macOS (c'est le seul simple à utiliser), ou si tu compiles avec `clang` |
+| **Valgrind** | Exécute le programme dans une machine virtuelle et surveille **chaque** accès mémoire | Fuites, débordements, `free` en double, mémoire non initialisée — avant **chaque** rendu |
+
+GDB et LLDB sont interchangeables : choisis-en un (GDB sous Linux, LLDB sous macOS) et apprends-le bien. Valgrind est complémentaire : le débogueur sert à **comprendre** un bug, Valgrind à **détecter** ceux qu'on ne voit pas.
+
+## La méthode
+
+<Steps>
+
+1. **Le programme crashe ?** Lance-le dans le débogueur et demande la pile d'appels (`bt`) : tu sauras en dix secondes quelle ligne plante et qui l'a appelée.
+
+2. **Le résultat est faux ?** Pose un breakpoint avant la zone suspecte, avance pas à pas et compare les valeurs avec ce que tu attends.
+
+3. **Tout a l'air de marcher ?** Passe quand même dans Valgrind. Un octet écrit hors d'un `malloc` ou un `free` oublié ne se voit pas à l'œil nu — mais la moulinette, elle, le voit.
+
+4. **Valgrind signale une erreur incompréhensible ?** Relance avec `--vgdb-error=0` pour qu'il s'arrête dans le débogueur au moment exact de l'erreur.
+
+</Steps>
+
+## Installation
+
+<Tabs syncKey="os">
+<TabItem label="Arch">
+
+```sh
+sudo pacman -S gdb lldb valgrind
+```
+
+</TabItem>
+<TabItem label="Debian / Ubuntu">
+
+```sh
+sudo apt install gdb lldb valgrind
+```
+
+</TabItem>
+<TabItem label="macOS">
+
+```sh
+xcode-select --install   # clang + lldb
+```
+
+Valgrind ne fonctionne pas sur les Mac récents (Apple Silicon). Utilise `-fsanitize=address` ou l'outil `leaks` fourni par Apple — voir la page [Valgrind](/debogage/valgrind/#et-sur-macos-).
+
+</TabItem>
+</Tabs>
+
+:::note[Au premier lancement de GDB sur Arch]
+GDB propose de télécharger les infos de débogage de la libc (`debuginfod`). Ça marche, mais ça ralentit chaque démarrage. Pour ne plus être sollicité, ajoute `set debuginfod enabled off` (ou `on`) dans `~/.gdbinit`.
+:::
+
+## Compiler pour déboguer
+
+Les trois outils ont besoin des **informations de débogage** : noms des variables, correspondance entre instructions et lignes du code source.
+
+```sh
+cc -Wall -Wextra -Werror -g3 -O0 main.c -o prog
+```
+
+- `-g3` ajoute les infos de débogage (`-g` suffit ; `-g3` ajoute les macros).
+- `-O0` désactive les optimisations. Sans ça, des variables apparaissent comme `<optimized out>` et le pas à pas saute des lignes.
+
+Avec une Libft, recompile-la aussi en `-g`, sinon tu ne pourras pas entrer dans ses fonctions :
+
+```sh
+make -C libft re CFLAGS="-Wall -Wextra -Werror -g3 -O0"
+cc -g3 -O0 main.c -Llibft -lft -o prog
+```
+
+:::caution
+Ces options sont pour le travail, pas pour le rendu : refais un `make re` normal avant de push.
+:::
+
+## Le programme fil rouge
+
+Tout le guide utilise ce programme. Il est censé afficher chaque argument en majuscules. Il contient **trois bugs** typiques de début de cursus : un crash, un débordement d'un octet et une fuite mémoire.
+
+```c title="main.c" showLineNumbers
+#include <stdio.h>
+#include <stdlib.h>
+
+size_t	ft_strlen(const char *s)
+{
+	size_t	i;
+
+	i = 0;
+	while (s[i])
+		i++;
+	return (i);
+}
+
+char	*dup_upper(const char *s)
+{
+	char	*out;
+	size_t	i;
+
+	out = malloc(ft_strlen(s));
+	if (!out)
+		return (NULL);
+	i = 0;
+	while (s[i])
+	{
+		if (s[i] >= 'a' && s[i] <= 'z')
+			out[i] = s[i] - 32;
+		else
+			out[i] = s[i];
+		i++;
+	}
+	out[i] = '\0';
+	return (out);
+}
+
+int	main(int argc, char **argv)
+{
+	char	*res;
+	int		i;
+
+	i = 1;
+	while (i <= argc)
+	{
+		res = dup_upper(argv[i]);
+		printf("%s\n", res);
+		i++;
+	}
+	return (0);
+}
+```
+
+```sh
+cc -g3 -O0 main.c -o prog
+./prog hello world
+# HELLO
+# WORLD
+# zsh: segmentation fault (core dumped)  ./prog hello world
+```
+
+Le programme affiche le bon résultat… puis crashe. Et même une fois le crash corrigé, deux autres bugs restent invisibles à l'exécution. À toi de les trouver avec l'outil de ton choix :
+
+<CardGrid>
+<LinkCard title="GDB" href="/debogage/gdb/" description="Le débogueur standard sous Linux. Trouver le crash, breakpoints, pas à pas, mémoire, watchpoints, core dumps." />
+<LinkCard title="LLDB" href="/debogage/lldb/" description="Le même parcours avec LLDB, le débogueur de macOS et de clang." />
+<LinkCard title="Valgrind" href="/debogage/valgrind/" description="Lire un rapport Memcheck, comprendre chaque type d'erreur et de fuite, suivre les descripteurs de fichiers." />
+<LinkCard title="Antisèche" href="/debogage/antiseche/" description="Toutes les commandes sur une page, GDB, LLDB et Valgrind côte à côte." />
+</CardGrid>

@@ -1,0 +1,406 @@
+---
+title: "Valgrind : traquer les erreurs mémoire"
+description: "Tutoriel Valgrind en français : lancer Memcheck, lire un rapport,
+  comprendre chaque type d'erreur et de fuite, suivre les descripteurs de
+  fichiers et coupler Valgrind avec GDB."
+sidebar:
+  order: 3
+  label: Valgrind
+ft_sources:
+  - 04_Conaissances/Programmation/C/free.md
+  - 02_Journal/2026-11-16.md
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+---
+
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+Valgrind exécute ton programme dans un processeur simulé et surveille **chaque lecture, chaque écriture, chaque `malloc` et chaque `free`**. Son outil par défaut, **Memcheck**, signale ce qu'un débogueur ne voit pas : un octet écrit juste après un bloc alloué, une variable jamais initialisée, un `free` oublié. À 42, c'est le dernier passage obligatoire avant chaque rendu.
+
+:::note
+Le programme tourne 20 à 50 fois plus lentement sous Valgrind. C'est normal.
+:::
+
+## Lancer Valgrind
+
+Compile avec `-g` pour avoir les numéros de ligne, puis préfixe simplement la commande :
+
+```sh
+cc -g3 -O0 main.c -o prog
+valgrind ./prog hello world
+```
+
+Les options qui servent tout le temps :
+
+```sh
+valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./prog hello world
+```
+
+| Option | Effet |
+|---|---|
+| `--leak-check=full` | Détaille chaque fuite avec l'endroit où le bloc a été alloué |
+| `--show-leak-kinds=all` | Affiche aussi les fuites « still reachable » et « possibly lost » |
+| `--track-origins=yes` | Pour une valeur non initialisée, indique d'où elle vient (plus lent) |
+| `--track-fds=yes` | Liste les descripteurs de fichiers restés ouverts à la fin |
+| `-s` | Résume toutes les erreurs détectées à la fin |
+| `-q` | Mode silencieux : n'affiche que les erreurs |
+| `--log-file=vg.log` | Écrit le rapport dans un fichier au lieu du terminal |
+
+:::tip[Un alias]
+```sh
+alias vg='valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes'
+```
+Puis simplement `vg ./prog hello world`.
+:::
+
+## Lire un rapport
+
+On lance le [programme fil rouge](/debogage/#le-programme-fil-rouge) **après** avoir corrigé le bug n°1 (`i < argc`) : il ne crashe plus et affiche le bon résultat. Et pourtant :
+
+```txt
+==780867== Memcheck, a memory error detector
+==780867== Command: ./prog hello world
+==780867==
+==780867== Invalid write of size 1
+==780867==    at 0x400123A: dup_upper (main.c:31)
+==780867==    by 0x4001279: main (main.c:43)
+==780867==  Address 0x4ac5045 is 0 bytes after a block of size 5 alloc'd
+==780867==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==780867==    by 0x4001197: dup_upper (main.c:19)
+==780867==    by 0x4001279: main (main.c:43)
+==780867==
+==780867== Invalid read of size 1
+==780867==    at 0x4891E74: strlen (vg_replace_strmem.c:506)
+==780867==    by 0x4922D1A: puts (ioputs.c:35)
+==780867==    by 0x4001289: main (main.c:44)
+==780867==  Address 0x4ac5045 is 0 bytes after a block of size 5 alloc'd
+==780867==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==780867==    by 0x4001197: dup_upper (main.c:19)
+==780867==    by 0x4001279: main (main.c:43)
+==780867==
+HELLO
+WORLD
+==780867==
+==780867== HEAP SUMMARY:
+==780867==     in use at exit: 10 bytes in 2 blocks
+==780867==   total heap usage: 3 allocs, 1 frees, 4,106 bytes allocated
+==780867==
+==780867== 10 bytes in 2 blocks are definitely lost in loss record 1 of 1
+==780867==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==780867==    by 0x4001197: dup_upper (main.c:19)
+==780867==    by 0x4001279: main (main.c:43)
+==780867==
+==780867== LEAK SUMMARY:
+==780867==    definitely lost: 10 bytes in 2 blocks
+==780867==    indirectly lost: 0 bytes in 0 blocks
+==780867==      possibly lost: 0 bytes in 0 blocks
+==780867==    still reachable: 0 bytes in 0 blocks
+==780867==         suppressed: 0 bytes in 0 blocks
+==780867==
+==780867== ERROR SUMMARY: 5 errors from 3 contexts (suppressed: 0 from 0)
+```
+
+### Comment le lire
+
+<Steps>
+
+1. **`==780867==`** est le PID du programme : toutes les lignes qui le portent viennent de Valgrind, les autres (`HELLO`, `WORLD`) de ton programme.
+
+2. **Chaque erreur** a un titre (`Invalid write of size 1`) suivi d'une **pile d'appels** à lire de haut en bas : `at` est l'endroit exact, `by` les appelants. Cherche la **première ligne qui pointe vers ton code** : ici `dup_upper (main.c:31)`.
+
+3. **La ligne `Address`** explique où tombe l'accès fautif. `0 bytes after a block of size 5 alloc'd` : juste après la fin d'un bloc de 5 octets… alloué à `main.c:19`.
+
+4. **Le `HEAP SUMMARY`** compte les allocations : `3 allocs, 1 frees` — il en manque deux. (Le 3ᵉ `malloc` vient de `printf`, qui alloue son tampon et le libère lui-même.)
+
+5. **Le `LEAK SUMMARY`** classe les fuites, et **`ERROR SUMMARY`** doit valoir `0 errors` à la fin.
+
+</Steps>
+
+Ici, trois problèmes :
+
+- **Invalid write** ligne 31 : `out[i] = '\0'` écrit 1 octet après les 5 alloués → le `+ 1` manque dans le `malloc` (bug n°2).
+- **Invalid read** dans `strlen`, appelé par `puts`, appelé par `printf` ligne 44 : conséquence du même bug. `printf` lit la chaîne jusqu'au `'\0'`… qui est hors du bloc.
+- **10 bytes definitely lost** : les deux chaînes renvoyées par `dup_upper` ne sont jamais libérées (bug n°3).
+
+```diff lang="c"
+ 	out = malloc(sizeof(char) * (ft_strlen(s) + 1));
+ ...
+ 		res = dup_upper(argv[i]);
+ 		printf("%s\n", res);
++		free(res);
+ 		i++;
+```
+
+Le rapport attendu après correction :
+
+```txt
+==781060== HEAP SUMMARY:
+==781060==     in use at exit: 0 bytes in 0 blocks
+==781060==   total heap usage: 3 allocs, 3 frees, 4,108 bytes allocated
+==781060==
+==781060== All heap blocks were freed -- no leaks are possible
+==781060==
+==781060== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+```
+
+:::tip[L'ordre de correction]
+Corrige toujours les **erreurs** (`Invalid read/write`, `uninitialised`) **avant** les fuites, et la **première** erreur avant les suivantes : une seule cause produit souvent une cascade de messages, comme ici l'`Invalid read` provoqué par l'`Invalid write`.
+:::
+
+## Les types d'erreur
+
+### Invalid read / Invalid write
+
+Lecture ou écriture **en dehors** d'une zone allouée. La ligne `Address` dit où :
+
+| Message | Signification habituelle |
+|---|---|
+| `0 bytes after a block of size N` | Un cran trop loin : `'\0'` oublié, `<=` au lieu de `<` |
+| `N bytes inside a block of size M free'd` | *Use after free* : la zone a déjà été libérée |
+| `Address 0x0 is not stack'd, malloc'd or (recently) free'd` | Déréférencement de `NULL` (suivi d'un crash) |
+
+### Use after free et double free
+
+```c title="uaf.c" showLineNumbers
+#include <stdlib.h>
+
+int	main(void)
+{
+	char	*s;
+
+	s = malloc(4);
+	free(s);
+	s[0] = 'a';
+	free(s);
+	return (0);
+}
+```
+
+```txt
+==781121== Invalid write of size 1
+==781121==    at 0x400116F: main (uaf.c:9)
+==781121==  Address 0x4ac5040 is 0 bytes inside a block of size 4 free'd
+==781121==    at 0x488B9EF: free (vg_replace_malloc.c:989)
+==781121==    by 0x400116A: main (uaf.c:8)
+==781121==  Block was alloc'd at
+==781121==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==781121==    by 0x400115A: main (uaf.c:7)
+==781121==
+==781121== Invalid free() / delete / delete[] / realloc()
+==781121==    at 0x488B9EF: free (vg_replace_malloc.c:989)
+==781121==    by 0x400117D: main (uaf.c:10)
+==781121==  Address 0x4ac5040 is 0 bytes inside a block of size 4 free'd
+==781121==    at 0x488B9EF: free (vg_replace_malloc.c:989)
+==781121==    by 0x400116A: main (uaf.c:8)
+```
+
+Valgrind donne **trois** endroits : l'accès fautif (ligne 9), le `free` qui a rendu la zone (ligne 8) et le `malloc` d'origine (ligne 7). `Invalid free()` signale le second `free` (ligne 10).
+
+C'est l'erreur typique d'un `ft_lstclear` qui lit `(*lst)->next` après avoir libéré le nœud — voir [les listes chaînées](/c/listes-chainees/#supprimer--ft_lstdelone-ft_lstclear).
+
+### Valeur non initialisée
+
+```c title="uninit.c" showLineNumbers
+#include <stdlib.h>
+#include <stdio.h>
+
+int	main(void)
+{
+	char	*s;
+
+	s = malloc(4);
+	if (s[0] == 'a')
+		printf("a\n");
+	free(s);
+	return (0);
+}
+```
+
+```txt
+==781114== Conditional jump or move depends on uninitialised value(s)
+==781114==    at 0x4001178: main (uninit.c:9)
+==781114==  Uninitialised value was created by a heap allocation
+==781114==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==781114==    by 0x400116A: main (uninit.c:8)
+```
+
+`malloc` ne met pas la mémoire à zéro : le `if` ligne 9 dépend d'une valeur au hasard. Sans `--track-origins=yes`, la deuxième partie (« *created by a heap allocation* ») n'apparaît pas et il faut deviner d'où vient la valeur. Solutions : remplir la zone avant de la lire, ou utiliser `calloc`.
+
+:::note
+Valgrind ne signale une valeur non initialisée que lorsqu'elle **influence** le programme (une condition, un appel système, une adresse). La copier ne suffit pas à déclencher l'erreur.
+:::
+
+### Crash sous Valgrind
+
+Sur le programme d'origine (bug n°1 non corrigé), Valgrind affiche les mêmes erreurs, puis :
+
+```txt
+==781104== Invalid read of size 1
+==781104==    at 0x400116B: ft_strlen (main.c:9)
+==781104==    by 0x400118F: dup_upper (main.c:19)
+==781104==    by 0x4001279: main (main.c:43)
+==781104==  Address 0x0 is not stack'd, malloc'd or (recently) free'd
+==781104==
+==781104== Process terminating with default action of signal 11 (SIGSEGV): dumping core
+==781104==  Access not within mapped region at address 0x0
+```
+
+`Address 0x0` : lecture à travers `NULL`. Valgrind donne la même pile d'appels que le `bt` de [GDB](/debogage/gdb/#1-trouver-un-crash).
+
+## Les types de fuites
+
+| Catégorie | Signification | À corriger ? |
+|---|---|---|
+| **definitely lost** | Plus aucun pointeur ne connaît ce bloc | **Oui**, toujours |
+| **indirectly lost** | Le bloc n'est accessible que via un bloc lui-même perdu | Se corrige avec le *definitely lost* parent |
+| **possibly lost** | Seul un pointeur vers le **milieu** du bloc existe encore | Oui, presque toujours |
+| **still reachable** | Un pointeur existe encore à la fin, mais rien n'a été libéré | Oui à 42 : tout `malloc` doit avoir son `free` |
+
+Exemple avec une liste de deux nœuds dont on perd la tête :
+
+```c title="list.c" showLineNumbers
+#include <stdlib.h>
+
+typedef struct s_list
+{
+	void			*content;
+	struct s_list	*next;
+}	t_list;
+
+int	main(void)
+{
+	t_list	*a;
+
+	a = malloc(sizeof(t_list));
+	a->next = malloc(sizeof(t_list));
+	a->next->next = NULL;
+	a = NULL;
+	return (0);
+}
+```
+
+```txt
+==781045== 16 bytes in 1 blocks are indirectly lost in loss record 1 of 2
+==781045==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==781045==    by 0x4001158: main (list.c:14)
+==781045==
+==781045== 32 (16 direct, 16 indirect) bytes in 1 blocks are definitely lost in loss record 2 of 2
+==781045==    at 0x48888A8: malloc (vg_replace_malloc.c:446)
+==781045==    by 0x400114A: main (list.c:13)
+```
+
+Le premier nœud (ligne 13) est *definitely lost* ; le second (ligne 14) n'est *indirectly lost* que parce qu'on ne peut plus l'atteindre depuis le premier. Libérer correctement la tête avec `ft_lstclear` fait disparaître les deux.
+
+:::caution[Les fuites ne s'affichent qu'à la fin]
+Valgrind ne compte les fuites qu'à la **sortie** du programme. Un programme qui ne se termine jamais (serveur `minitalk`, boucle de `minishell`) doit être quitté proprement (`Ctrl+D`, `exit`…) pour obtenir le rapport. Un `Ctrl+C` qui tue le processus fausse les résultats.
+:::
+
+## Les descripteurs de fichiers
+
+Dès `get_next_line` et `pipex`, un `open` sans `close` est aussi une fuite :
+
+```sh
+valgrind --track-fds=yes ./prog
+```
+
+```txt
+==781050== FILE DESCRIPTORS: 4 open (3 inherited) at exit.
+==781050== Open file descriptor 3: main.c
+==781050==    at 0x49B03D7: open (open64.c:41)
+==781050==    by 0x4001159: main (fd.c:7)
+```
+
+Les 3 descripteurs *inherited* sont `stdin`, `stdout` et `stderr`, ouverts avant ton programme : normal. Le 4ᵉ, ouvert ligne 7, n'a jamais été fermé.
+
+Avec des processus enfants (`fork`), ajoute `--trace-children=yes` pour que Valgrind les suive aussi.
+
+## Valgrind + GDB
+
+Quand une erreur Valgrind reste mystérieuse, on peut **arrêter le programme dans GDB au moment exact de l'erreur** et inspecter toutes les variables.
+
+<Steps>
+
+1. Dans un premier terminal, lance Valgrind avec son serveur GDB intégré :
+
+   ```sh
+   valgrind --vgdb=yes --vgdb-error=0 ./prog hello
+   ```
+
+   `--vgdb-error=0` met le programme en pause dès le départ, en attendant GDB.
+
+2. Dans un second terminal, connecte GDB :
+
+   ```sh
+   gdb ./prog
+   (gdb) target remote | vgdb
+   (gdb) continue
+   ```
+
+3. Le programme s'arrête à la première erreur Valgrind, comme sur un breakpoint :
+
+   ```txt
+   Program received signal SIGTRAP, Trace/breakpoint trap.
+   dup_upper (s=0x1ffefffe33 "hello") at main.c:31
+   31		out[i] = '\0';
+   (gdb) print i
+   $1 = 5
+   ```
+
+4. Toutes les commandes GDB fonctionnent (`bt`, `print`, `x`…). En plus, `monitor leak_check` lance une recherche de fuites **en cours d'exécution**.
+
+</Steps>
+
+## Les autres outils de Valgrind
+
+Memcheck est l'outil par défaut, mais Valgrind en contient d'autres, choisis avec `--tool=` :
+
+| Outil | Usage | Projet 42 typique |
+|---|---|---|
+| `--tool=helgrind` | Accès concurrents entre threads, mauvais usage des mutex | `philosophers` |
+| `--tool=drd` | Même rôle que Helgrind, autre algorithme | `philosophers` |
+| `--tool=massif` | Mesure la consommation de mémoire au fil du temps | Optimisation |
+| `--tool=callgrind` | Compte le temps passé dans chaque fonction | `push_swap`, optimisation |
+
+## Valgrind ou `-fsanitize=address` ?
+
+AddressSanitizer (ASan) est intégré au compilateur et détecte la plupart des mêmes erreurs :
+
+```sh
+cc -g3 -fsanitize=address main.c -o prog
+./prog hello world
+```
+
+| | Valgrind | ASan |
+|---|---|---|
+| Recompilation | Non | Oui (`-fsanitize=address`) |
+| Vitesse | 20 à 50× plus lent | ~2× plus lent |
+| Débordements sur la **pile** (tableaux locaux) | Non | **Oui** |
+| Valeurs non initialisées | **Oui** | Non |
+| Descripteurs de fichiers | **Oui** | Non |
+| macOS récent | Non | **Oui** |
+
+Les deux se complètent : ASan pendant le développement, Valgrind avant le rendu. Attention, on ne peut pas lancer un programme compilé avec ASan sous Valgrind.
+
+## Et sur macOS ?
+
+Valgrind ne fonctionne pas sur les Mac récents. Deux alternatives :
+
+- **ASan** (`-fsanitize=address`), comme ci-dessus ;
+- **`leaks`**, fourni par Apple, pour les fuites :
+
+```sh
+leaks --atExit -- ./prog hello world
+```
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| Pas de numéros de ligne, seulement des adresses | Recompiler avec `-g` |
+| Le rapport pointe vers `vg_replace_malloc.c` ou `strlen` | Normal : ce sont les remplacements de Valgrind, remonte la pile jusqu'à ton code |
+| Des fuites dans `readline` (minishell) | Elles viennent de la bibliothèque, pas de toi : utilise un fichier de suppression (`--suppressions=readline.supp`) |
+| `Warning: set address range perms: large range` | Grosse allocation, sans gravité |
+| Le programme est extrêmement lent | Normal ; réduis la taille des entrées pour les tests |
+
+Toutes les options résumées : [l'antisèche](/debogage/antiseche/).
+
+<LinkCard title="Manuel de Valgrind — Memcheck" href="https://valgrind.org/docs/manual/mc-manual.html" description="La référence complète de chaque message d'erreur (en anglais)." />

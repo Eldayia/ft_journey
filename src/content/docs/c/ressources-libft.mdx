@@ -1,0 +1,92 @@
+---
+title: Ressources pour Libft
+description: "Les ressources qui aident vraiment pour Libft : fiches du site,
+  man pages, testeurs, Norminette, outils mémoire et débogueurs."
+sidebar:
+  order: 0
+  label: Ressources Libft
+  badge:
+    text: Libft
+    variant: tip
+ft_sources:
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+---
+
+import { CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+Ma fiche projet Libft listait quatre choses à maîtriser : **les man**, **les chaînes et les listes chaînées**, **malloc** et **le Makefile**. Cette page regroupe ce qui m'a servi (ou m'aurait servi) pour chacune, du plus fondamental au plus outillé. Pour le récit du projet lui-même, voir [Libft, retour sur mon premier projet](/42/libft/).
+
+## Les fiches du site
+
+<CardGrid>
+<LinkCard title="malloc, calloc, free" href="/c/memoire-dynamique/" description="Stack et heap, les 3 réflexes de malloc, ft_calloc sans débordement, libérer un tableau de chaînes, Valgrind." />
+<LinkCard title="Listes chaînées" href="/c/listes-chainees/" description="t_list, pourquoi t_list **, les 9 fonctions ft_lst* commentées et leurs pièges." />
+<LinkCard title="Guide de débogage" href="/debogage/" description="GDB, LLDB et Valgrind en français : trouver un segfault, lire un rapport de fuites, watchpoints, antisèche." />
+</CardGrid>
+
+## Les man pages
+
+Le sujet demande de reproduire le comportement des fonctions originales : la référence, c'est le `man`, section 3.
+
+```sh
+man 3 strlcpy
+man 3 memmove
+man 3 malloc
+```
+
+:::tip[Fonctions BSD]
+`strlcpy`, `strlcat` et `strnstr` viennent de BSD. Sous Linux, installe `libbsd` (`sudo pacman -S libbsd` / `sudo apt install libbsd-dev`) pour avoir leur man et comparer : `#include <bsd/string.h>` puis compiler avec `-lbsd`.
+:::
+
+<CardGrid>
+<LinkCard title="man7.org — Linux man pages" href="https://man7.org/linux/man-pages/dir_section_3.html" description="Toutes les pages de la section 3 en ligne." />
+<LinkCard title="cppreference — C" href="https://en.cppreference.com/w/c" description="Référence précise du standard C : string.h, ctype.h, stdlib.h, comportements indéfinis." />
+</CardGrid>
+
+## Comprendre le C
+
+<CardGrid>
+<LinkCard title="Beej's Guide to C Programming" href="https://beej.us/guide/bgc/" description="Gratuit, drôle et clair. Les chapitres sur les pointeurs et la mémoire sont parfaits pour Libft." />
+<LinkCard title="cppreference — Gestion mémoire" href="https://en.cppreference.com/w/c/memory" description="malloc, calloc, realloc, free : ce que le standard garantit vraiment." />
+</CardGrid>
+
+## Tester sa Libft
+
+Les testeurs ne remplacent pas ses propres tests, mais ils attrapent les cas limites qu'on n'imagine pas (allocation qui échoue, `NULL`, chaînes vides, `INT_MIN` dans `ft_itoa`…).
+
+<CardGrid>
+<LinkCard title="libftTester (Tripouille)" href="https://github.com/Tripouille/libftTester" description="Le classique : teste chaque fonction et vérifie les fuites mémoire." />
+<LinkCard title="francinette" href="https://github.com/xicodomingues/francinette" description="Lance plusieurs testeurs d'un coup et vérifie la norme. Très utilisé à 42." />
+</CardGrid>
+
+:::caution
+Un testeur tout vert ne garantit pas la moulinette, et un testeur rouge ne veut pas toujours dire que tu as tort : en cas de doute, c'est le sujet et le `man` qui ont raison.
+:::
+
+## Norme et Makefile
+
+<CardGrid>
+<LinkCard title="Norminette" href="https://github.com/42School/norminette" description="Le vérificateur officiel de la Norme. pipx install norminette" />
+<LinkCard title="GNU Make — manuel" href="https://www.gnu.org/software/make/manual/make.html" description="Règles, variables automatiques ($@, $<, $^) et pourquoi un Makefile ne doit pas relinker." />
+</CardGrid>
+
+## Mémoire et débogage
+
+<CardGrid>
+<LinkCard title="Valgrind — Quick Start" href="https://valgrind.org/docs/manual/quick-start.html" description="Lancer Memcheck et lire son rapport en 5 minutes." />
+<LinkCard title="AddressSanitizer" href="https://github.com/google/sanitizers/wiki/AddressSanitizer" description="-fsanitize=address : détecte débordements et use-after-free à l'exécution." />
+<LinkCard title="Valgrind en français" href="/debogage/valgrind/" description="Chaque type d'erreur et de fuite expliqué avec une vraie sortie." />
+</CardGrid>
+
+## Ma checklist avant l'éval
+
+<Steps>
+
+1. `make`, puis `make` à nouveau : la seconde fois, rien ne doit se recompiler.
+2. `make fclean && make` sans warning en `-Wall -Wextra -Werror`.
+3. `norminette` sur tous les `.c` et `.h`.
+4. Un testeur, puis Valgrind sur mes propres tests.
+5. Chaque `malloc` suivi d'une vérification — relire avec `grep -n malloc *.c`.
+6. Relire chaque fonction en se demandant : « et si on me demande de la modifier ? »
+
+</Steps>

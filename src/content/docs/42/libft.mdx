@@ -1,0 +1,127 @@
+---
+title: Libft, retour sur mon premier projet 42
+description: "Retour complet sur Libft, mon premier projet 42 : les 43 fonctions
+  du sujet, l'organisation du depot, la Norme, le Makefile et le jour de
+  l'eval."
+sidebar:
+  order: 1
+  label: Libft
+  badge:
+    text: Validé
+    variant: success
+ft_sources:
+  - ft_journey/inbox/2026-12-01-page-recap-libft.md
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft_Subject.pdf
+  - 02_Journal/2026-11-23.md
+  - 04_Conaissances/Programmation/C/ft_itoa.md
+  - 04_Conaissances/Programmation/C/ft_lstmap.md
+  - 04_Conaissances/Programmation/C/ft_strtrim.md
+  - 04_Conaissances/Programmation/C/ft_strmapi.md
+  - 04_Conaissances/Programmation/C/free.md
+---
+
+import { Badge, Steps, FileTree } from '@astrojs/starlight/components';
+
+Libft, c'est le premier projet du tronc commun à 42 : recoder soi-même une bibliothèque de fonctions C que tous les projets suivants réutiliseront. Je l'ai commencée le 10 novembre 2026, bouclée le 19, et évaluée le 23 — moulinette passée. Voici le déroulé complet : ce que le sujet demande vraiment, comment j'ai organisé le dépôt, et ce que la lib me rend aujourd'hui.
+
+<Badge text="Validée — moulinette passée le 23/11/2026" variant="success" />
+
+## Le projet en deux mots
+
+Le sujet (version 1.3) tient en une ligne : écrire sa propre bibliothèque, `libft.a`, avec le même comportement que les originales — seul change le nom, préfixé `ft_` (`strlen` devient `ft_strlen`). À rendre : un `Makefile`, un `libft.h` et les `ft_*.c`, tous à la racine du dépôt. Pas de variables globales, fonctions intermédiaires en `static`, compilation en `-Wall -Wextra -Werror`, bibliothèque créée avec `ar` (`libtool` interdit).
+
+Ma version du sujet n'a pas de bonus : les listes chaînées font partie du tronc, réparties en trois parties obligatoires — 43 fonctions au total.
+
+### Part 1 — refaire la libc (23 fonctions)
+
+- Test de caractères (1 si le caractère correspond, 0 sinon) : `isalpha`, `isdigit`, `isalnum`, `isascii`, `isprint`
+- Chaînes : `strlen`, `strchr`, `strrchr`, `strncmp`, `strnstr`, `strlcpy`, `strlcat`
+- Mémoire : `memset`, `bzero`, `memcpy`, `memmove`, `memchr`, `memcmp`
+- Conversions : `atoi`, `toupper`, `tolower`
+- Avec `malloc` : `calloc`, `strdup`
+
+### Part 2 — fonctions additionnelles (11)
+
+`ft_substr`, `ft_strjoin`, `ft_strtrim`, `ft_split`, `ft_itoa`, `ft_strmapi`, `ft_striteri`, `ft_putchar_fd`, `ft_putstr_fd`, `ft_putendl_fd`, `ft_putnbr_fd`
+
+### Part 3 — listes chaînées (9)
+
+Autour d'une structure `t_list` imposée dans `libft.h` :
+
+`ft_lstnew`, `ft_lstadd_front`, `ft_lstsize`, `ft_lstlast`, `ft_lstadd_back`, `ft_lstdelone`, `ft_lstclear`, `ft_lstiter`, `ft_lstmap`
+
+:::tip[Le piège des man]
+`strlcpy`, `strlcat` et `bzero` ne sont pas dans la glibc par défaut : pour comparer avec le comportement système, il faut include `&lt;bsd/string.h&gt;` et compiler avec `-lbsd`. Et le sujet précise que `calloc` avec `nmemb` ou `size` à 0 doit renvoyer un pointeur qui passe ensuite à `free` sans erreur. À tester avant l'eval, pas pendant.
+:::
+
+## Mon organisation dans le dépôt
+
+<FileTree>
+- **Makefile**
+- **libft.h**
+- ft_isalpha.c
+- ft_strlen.c
+- ft_memset.c
+- ft_split.c
+- ft_lstnew.c
+- ft_lstmap.c
+- `ft_*.c` — un fichier par fonction
+- libft.a — générée par make
+</FileTree>
+
+Tout à la racine, c'est exigé par le sujet. Le Makefile expose `NAME`, `all`, `clean`, `fclean`, `re`, et ne doit pas relinker : un second `make` ne fait rien.
+
+Mon déroulé :
+
+<Steps>
+1. Lire le sujet et lister les fonctions demandées.
+2. Bloc chaînes de caractères : la plupart des autres fonctions en dépendent.
+3. Bloc mémoire : mêmes mécaniques, autres zones.
+4. Bloc listes chaînées : la structure `t_list`, puis les 9 fonctions.
+5. Tests : compilation en flags stricts, cas limites, fuites mémoire.
+6. Pass norminette et vérification du Makefile.
+7. Évaluation.
+</Steps>
+
+## Les fonctions qui m'ont fait travailler
+
+**`ft_itoa`.** Ma bête noire du projet. L'idée qui a tout débloqué : écrire le nombre à l'envers dans la chaîne, puis inverser le tableau. L'inversion et le signe négatif sont les deux endroits où j'ai passé le plus de temps.
+
+**`ft_lstmap` et les `lst_`.** C'est là que les doubles pointeurs deviennent concrets : on manipule la liste via son adresse, et une allocation qui rate doit nettoyer proprement ce qui existe déjà.
+
+```c title="ft_lstmap.c (extrait)"
+		content = f(lst->content);
+		node = ft_lstnew(content);
+		if (!node)
+		{
+			del(content);
+			ft_lstclear(&list, del);
+			return (NULL);
+		}
+		/* … ajouter node à la nouvelle liste, passer au suivant … */
+```
+
+**Les autres**, sans tout réexpliquer : `ft_strtrim` (avancer et reculer depuis les deux bouts de la chaîne tant qu'on tombe sur le set), `ft_strmapi` (les pointeurs de fonction passés en paramètre), et `free` pour le réflexe du tableau de chaînes : libérer chaque ligne, puis le tableau.
+
+## La Norme, le Makefile et le jour de l'eval
+
+La norme coûte un 0 à la moindre erreur, donc autant l'appliquer en écrivant. Les interdits à connaître à l'avance : variables globales, qualificateur `restrict` (et avec lui l'option `-std=c99`), fichiers inutilisés dans le dépôt.
+
+Le jour J, le 23 novembre : évaluation, moulinette passée, résultat OK. Le sujet prévient qu'une petite modification peut être demandée pendant la review — quelques lignes à changer, pour vérifier qu'on comprend son propre code. Autant dire que relire ses fonctions avant l'eval n'est jamais du temps perdu.
+
+À ne pas oublier non plus : le `README.md` à la racine du repo, première ligne en italique citant les logins, puis trois sections imposées — Description, Instructions, Ressources (dont la façon dont l'IA a été utilisée).
+
+## Ce que libft me rend aujourd'hui
+
+Je démarrais `ft_printf` le jour de l'eval : la lib est partie avec moi. Le sujet prévoit exactement ça — chaque projet qui l'autorise copie ses sources et son Makefile dans un dossier `libft`, que le Makefile du projet compile avant le reste.
+
+Si je devais résumer ce que je conseillerais à quelqu'un qui commence :
+
+- lire les man avant de coder, pas pour corriger après ;
+- tester les cas limites au fil de l'eau (`calloc` à 0, chaînes vides, négatifs) plutôt que tout à la fin ;
+- traiter la norme comme une contrainte d'écriture, pas comme un nettoyage final.
+
+:::note[Et après]
+Cette page me sert aussi de bilan de révision. Les notes détaillées par fonction — prototypes, cas limites, implémentations — vivent dans mon vault et arriveront progressivement dans la section Programmation C du site.
+:::

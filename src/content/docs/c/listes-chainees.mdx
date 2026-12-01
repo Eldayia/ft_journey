@@ -1,0 +1,202 @@
+---
+title: "Listes chaînées : t_list et les 9 fonctions de Libft"
+description: "Comprendre les listes chaînées de Libft : la structure t_list,
+  pourquoi passer un t_list **, les 9 fonctions ft_lst* commentées et les pièges
+  mémoire."
+sidebar:
+  order: 2
+  label: Listes chaînées
+ft_sources:
+  - 04_Conaissances/Programmation/C/ft_lstmap.md
+  - 03_Projects/42/02_Common-Core/Milestone 01/01_Libft/Libft.md
+---
+
+Une liste chaînée, c'est une suite de **nœuds** alloués un par un sur le heap, chacun connaissant l'adresse du suivant. Contrairement à un tableau, on peut ajouter ou retirer un élément sans tout recopier — mais on ne peut plus accéder directement au n-ième élément. C'est la dernière partie de Libft, et la première fois qu'on manipule vraiment des pointeurs de pointeurs.
+
+## La structure t_list
+
+Le sujet impose cette structure dans `libft.h` :
+
+```c title="libft.h"
+typedef struct s_list
+{
+	void			*content;
+	struct s_list	*next;
+}	t_list;
+```
+
+- `content` est un `void *` : la liste peut contenir n'importe quoi (chaîne, entier alloué, structure…).
+- `next` pointe vers le nœud suivant, ou vaut `NULL` pour le dernier.
+- La liste elle-même n'est qu'un `t_list *` vers le premier nœud. Une liste vide, c'est `NULL`.
+
+```txt
+ lst
+  │
+  ▼
+┌─────────┬──────┐    ┌─────────┬──────┐    ┌─────────┬──────┐
+│ content │ next ─────▶│ content │ next ─────▶│ content │ NULL │
+└────┬────┴──────┘    └────┬────┴──────┘    └────┬────┴──────┘
+     ▼                     ▼                     ▼
+   "un"                  "deux"               "trois"
+```
+
+## Pourquoi `t_list **lst` ?
+
+`ft_lstadd_front`, `ft_lstadd_back` et `ft_lstclear` reçoivent `t_list **lst`, pas `t_list *lst`. La raison : elles doivent pouvoir **modifier le pointeur de tête** de l'appelant.
+
+```c
+t_list	*list = NULL;
+
+ft_lstadd_front(&list, ft_lstnew("a"));
+// list doit maintenant pointer vers le nouveau nœud
+```
+
+En C, tout est passé par copie. Si la fonction recevait `list` (un `t_list *`), elle modifierait sa copie locale, et `list` resterait `NULL` dans `main`. En recevant `&list`, elle peut écrire `*lst = new` et la modification est visible dehors.
+
+:::tip[Règle simple]
+Si la fonction peut changer **quel nœud est en tête** (ajout en tête, ajout dans une liste vide, suppression complète), elle prend un `t_list **`. Sinon (`ft_lstsize`, `ft_lstlast`, `ft_lstiter`), un `t_list *` suffit.
+:::
+
+## Les 9 fonctions
+
+Pas de corrigé ici : pour chaque fonction, l'idée et le piège, avec seulement les lignes qui comptent. Le reste, c'est à toi de l'écrire.
+
+### Créer un nœud — `ft_lstnew`
+
+On alloue **un** `t_list`, on vérifie le `malloc`, on range `content` et on met `next` à `NULL`. On n'alloue que le nœud : `content` est stocké tel quel, pas copié.
+
+### Ajouter en tête — `ft_lstadd_front`
+
+Deux opérations, et l'ordre compte : d'abord brancher `new` sur l'ancienne tête (`new->next`), **ensuite** déplacer la tête (`*lst`). Dans l'autre ordre, on perd l'accès à toute la liste.
+
+### Parcourir — `ft_lstsize`, `ft_lstlast`, `ft_lstiter`
+
+Les trois reposent sur le même parcours :
+
+```c
+while (lst)
+{
+	/* compter, appliquer f(lst->content)… */
+	lst = lst->next;
+}
+```
+
+Ici on peut avancer `lst` librement : c'est une copie locale, la liste de l'appelant n'est pas touchée. Pour `ft_lstlast`, attention à la condition d'arrêt : on veut s'arrêter **sur** le dernier nœud (celui dont `next` vaut `NULL`), pas après lui — et une liste vide renvoie `NULL`.
+
+### Ajouter en queue — `ft_lstadd_back`
+
+Le piège classique est la **liste vide** : il n'y a pas de dernier nœud, il faut faire de `new` la tête.
+
+```c title="ft_lstadd_back.c (extrait)"
+	if (!*lst)
+	{
+		*lst = new;
+		return ;
+	}
+	/* sinon : brancher new après le dernier nœud */
+```
+
+### Supprimer — `ft_lstdelone`, `ft_lstclear`
+
+`ft_lstdelone` libère un seul nœud : `del` pour le **contenu**, `free` pour le **nœud**. Elle ne touche pas à `next` : c'est à l'appelant de ne pas perdre la suite.
+
+`ft_lstclear` répète l'opération sur toute la liste. Le point délicat :
+
+```c title="ft_lstclear.c (extrait)"
+		next = (*lst)->next;
+		/* … libérer le nœud courant … */
+		*lst = next;
+```
+
+:::danger[Sauver `next` avant de libérer]
+Libérer le nœud puis lire `(*lst)->next`, c'est lire un nœud déjà libéré : *use after free*. Il faut mémoriser le suivant **avant**. À la fin de la boucle, `*lst` vaut `NULL`, comme le demande le sujet.
+:::
+
+### Transformer — `ft_lstmap`
+
+La plus complète : elle crée une **nouvelle** liste en appliquant `f` à chaque contenu, et doit tout nettoyer si une allocation échoue en cours de route. C'est ce cas d'échec qui demande réflexion :
+
+```c title="ft_lstmap.c (extrait)"
+		content = f(lst->content);
+		node = ft_lstnew(content);
+		if (!node)
+		{
+			del(content);
+			ft_lstclear(&list, del);
+			return (NULL);
+		}
+```
+
+Si `ft_lstnew` échoue, `content` (déjà produit par `f`) n'appartient à aucun nœud : il faut le libérer à la main avec `del`, puis effacer tout ce qui a déjà été construit.
+
+:::note[Optimisation possible]
+Ajouter chaque nœud avec `ft_lstadd_back` reparcourt toute la liste à chaque fois : `ft_lstmap` devient O(n²). Garder un pointeur sur le dernier nœud ajouté la ramène à O(n). Pour Libft ce n'est pas exigé.
+:::
+
+## Tester ses listes
+
+Un petit `main` qui affiche la liste et vérifie qu'il n'y a pas de fuite :
+
+```c title="main.c"
+#include "libft.h"
+#include <stdio.h>
+
+static void	print(void *content)
+{
+	printf("[%s] ", (char *)content);
+}
+
+static void	*upper(void *content)
+{
+	char	*s;
+	size_t	i;
+
+	s = ft_strdup(content);
+	if (!s)
+		return (NULL);
+	i = 0;
+	while (s[i])
+	{
+		s[i] = ft_toupper(s[i]);
+		i++;
+	}
+	return (s);
+}
+
+int	main(void)
+{
+	t_list	*list;
+	t_list	*copy;
+
+	list = NULL;
+	ft_lstadd_back(&list, ft_lstnew(ft_strdup("un")));
+	ft_lstadd_back(&list, ft_lstnew(ft_strdup("deux")));
+	ft_lstadd_front(&list, ft_lstnew(ft_strdup("zero")));
+	ft_lstiter(list, print);
+	printf("\nsize = %d\n", ft_lstsize(list));
+	copy = ft_lstmap(list, upper, free);
+	ft_lstiter(copy, print);
+	printf("\n");
+	ft_lstclear(&list, free);
+	ft_lstclear(&copy, free);
+	return (0);
+}
+```
+
+```sh
+cc -g main.c -L. -lft -o test && valgrind --leak-check=full ./test
+```
+
+Attendu : `[zero] [un] [deux]`, `size = 3`, `[ZERO] [UN] [DEUX]`, et `All heap blocks were freed`.
+
+:::tip
+Pour inspecter une liste nœud par nœud pendant l'exécution (`p *list`, `p *list->next`…), voir le [guide de débogage](/debogage/gdb/#les-listes-chaînées). Pour les règles d'allocation, voir [malloc, calloc, free](/c/memoire-dynamique/).
+:::
+
+## À retenir
+
+- Une liste vide, c'est `NULL` : toujours traiter ce cas.
+- `t_list **` quand la tête peut changer, `t_list *` sinon.
+- `del` libère le contenu, `free` libère le nœud.
+- Sauvegarder `next` avant de libérer un nœud.
+- En cas d'échec d'allocation dans `ft_lstmap`, tout nettoyer avant de renvoyer `NULL`.

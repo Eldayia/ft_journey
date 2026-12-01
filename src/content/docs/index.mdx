@@ -1,40 +1,60 @@
 ---
-title: Welcome to Starlight
-description: Get started building your docs site with Starlight.
-template: splash # Remove or comment out this line to display the site sidebar on this page.
+title: ft_journey
+description: Mon parcours à 42 Paris — projets, notes de C et de Linux, ressources, écrits au fil de l'eau.
+template: splash
 hero:
-  tagline: Congrats on setting up a new Starlight project!
+  title: ft_journey
+  tagline: Mon parcours à 42 Paris, projet après projet — ce que j'ai codé, ce qui a coincé, et ce que j'en ai retenu.
   image:
-    file: ../../assets/houston.webp
+    file: ../../assets/hero.svg
+    alt: Terminal affichant make re, norminette OK et ./next_project
   actions:
-    - text: Example Guide
-      link: /guides/example/
+    - text: Lire le récap Libft
+      link: /42/libft/
       icon: right-arrow
-    - text: Read the Starlight docs
-      link: https://starlight.astro.build
-      icon: external
+    - text: Mon GitHub
+      link: https://github.com/eldayia
+      icon: github
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import HomeSections from '../../components/HomeSections.astro';
 
-## Next steps
+## C'est quoi ce site ?
 
-<CardGrid stagger>
-	<Card title="Update content" icon="pencil">
-		Edit `src/content/docs/index.mdx` to see this page change.
+<CardGrid>
+	<Card title="Un carnet de bord" icon="pencil">
+		Chaque projet du tronc commun raconté de l'intérieur : le sujet, mes choix,
+		les bugs, et le jour de l'évaluation.
 	</Card>
-	<Card title="Change page layout" icon="document">
-		Delete `template: splash` in `src/content/docs/index.mdx` to display a
-		sidebar on this page.
+	<Card title="Des notes qui servent" icon="document">
+		Les notions de C et de Linux que j'apprends en route, écrites pour être
+		relues la veille d'une éval — ou par le prochain qui bloque dessus.
 	</Card>
-	<Card title="Add new content" icon="add-document">
-		Add Markdown or MDX files to `src/content/docs` to create new pages.
+	<Card title="Tiré de mes notes" icon="seti:notebook">
+		Tout vient de mon vault Obsidian : le site est la version propre et
+		publique de ce que je note au quotidien.
 	</Card>
-	<Card title="Configure your site" icon="setting">
-		Edit your `sidebar` and other config in `astro.config.mjs`.
-	</Card>
-	<Card title="Read the docs" icon="open-book">
-		Learn more in [the Starlight Docs](https://starlight.astro.build/).
-	</Card>
+</CardGrid>
+
+## Explorer
+
+<HomeSections />
+
+## Dernier projet
+
+<LinkCard
+	title="Libft — retour sur mon premier projet 42"
+	description="Les 43 fonctions du sujet, l'organisation du dépôt, la Norme, le Makefile et le jour de l'éval. Validé le 23/11/2026."
+	href="/42/libft/"
+/>
+
+## Mon portail
+
+Quelques outils que j'auto-héberge et que j'utilise au quotidien.
+
+<CardGrid>
+	<LinkCard title="Tous mes services" description="Cloud, Hastebin, Excalidraw, ConvertX, transfert de fichiers, StirlingPDF…" href="/portail/" />
+	<LinkCard title="Excalidraw" description="Tableau blanc pour schématiser un algo ou une structure." href="https://draw.camjouan.tech" />
 </CardGrid>

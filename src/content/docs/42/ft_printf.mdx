@@ -1,0 +1,347 @@
+---
+title: ft_printf, recoder printf
+description: "Retour sur ft_printf, deuxième projet du tronc commun 42 : les
+  fonctions variadiques, la valeur de retour attendue, et comment gérer et
+  tester un write qui échoue."
+sidebar:
+  order: 2
+  label: ft_printf
+  badge:
+    text: En cours
+    variant: caution
+ft_sources:
+  - 02_Journal/2026-11-23.md
+---
+
+import { Badge, Steps, FileTree } from '@astrojs/starlight/components';
+
+`ft_printf`, c'est le projet qui suit Libft : recoder la fonction `printf` de la libc, avec ses conversions de base. Je l'ai démarré le 23 novembre 2026, le jour de l'éval de Libft. Sur le papier, c'est un petit projet. En pratique, il m'a appris deux choses que Libft n'abordait pas : les **fonctions variadiques**, et le fait qu'un simple `write` peut **échouer**.
+
+<Badge text="En cours — dernières corrections sur la gestion d'erreur" variant="caution" />
+
+## Le projet
+
+Le sujet demande une fonction au prototype imposé :
+
+```c title="ft_printf.h"
+int	ft_printf(const char *format, ...);
+```
+
+Elle doit gérer neuf conversions, sans buffer et sans les options (largeur, précision, flags) de la partie bonus :
+
+| Conversion | Affiche | Type lu avec `va_arg` |
+|---|---|---|
+| `%c` | un caractère | `int` |
+| `%s` | une chaîne (`(null)` si le pointeur est `NULL`) | `char *` |
+| `%p` | une adresse en hexadécimal, préfixée `0x` (`(nil)` si `NULL`) | `unsigned long` |
+| `%d` / `%i` | un entier signé en base 10 | `int` |
+| `%u` | un entier non signé en base 10 | `unsigned int` |
+| `%x` / `%X` | un entier en hexadécimal, minuscules / majuscules | `unsigned int` |
+| `%%` | un `%` | — |
+
+Le rendu est une bibliothèque `libftprintf.a`, construite avec `ar` par le Makefile, comme Libft.
+
+### Mon organisation
+
+<FileTree>
+- **Makefile**
+- **ft_printf.h**
+- ft_printf.c — boucle principale + aiguillage des conversions
+- ft_printchar.c — `%c`, `%%` et les caractères normaux
+- ft_printstr.c — `%s`
+- ft_printnbr.c — `%d` / `%i`
+- ft_printunsigned.c — `%u`
+- ft_printhex.c — `%x` / `%X`
+- ft_printpt.c — `%p`
+- README.md
+</FileTree>
+
+J'ai commencé en m'appuyant sur ma Libft (`ft_putnbr_fd`, `ft_putstr_fd`…), puis j'ai tout réécrit sans elle le 24 novembre : il me fallait des fonctions qui **renvoient le nombre de caractères écrits**, ce que les `ft_put*_fd` de Libft ne font pas.
+
+L'algorithme tient en une passe : on lit la chaîne de format de gauche à droite. Un caractère normal est écrit tel quel ; un `%` déclenche la lecture du caractère suivant, qui choisit la fonction à appeler. Aucune allocation, aucune structure : chaque conversion est écrite dès qu'elle est lue.
+
+## Les fonctions variadiques
+
+Une fonction **variadique** accepte un nombre variable d'arguments, signalé par `...` dans le prototype. C'est ce qui permet d'écrire `ft_printf("%d %s", 42, "abc")` comme `ft_printf("rien")`. Tout passe par quatre macros de `<stdarg.h>` :
+
+| Macro | Rôle |
+|---|---|
+| `va_list args;` | Déclare le « curseur » qui parcourt les arguments |
+| `va_start(args, format);` | Place le curseur juste après le dernier paramètre nommé (`format`) |
+| `va_arg(args, type)` | Renvoie l'argument suivant, **interprété comme `type`**, et avance le curseur |
+| `va_end(args);` | Libère le curseur — obligatoire avant de quitter la fonction |
+| `va_copy(dst, src);` | Duplique un curseur (inutile ici, mais à connaître) |
+
+<Steps>
+
+1. **Il faut au moins un paramètre nommé.** `va_start` a besoin de savoir où commencent les arguments variables : c'est `format`.
+
+2. **La fonction ne sait pas combien d'arguments elle a reçus, ni leur type.** C'est la chaîne de format qui le dit : chaque `%d` « consomme » un `int`, chaque `%s` un `char *`. Si le format et les arguments ne correspondent pas, c'est un comportement indéfini.
+
+3. **On passe le `va_list` aux fonctions d'aide.** Dans mon code, `ft_format` reçoit `args` et fait le `va_arg` avec le bon type selon la conversion.
+
+4. **`va_end` avant chaque `return`.** Une seule paire `va_start` / `va_end` par appel.
+
+</Steps>
+
+```c title="ft_printf.c (extrait)" {1-2}
+	if (type == 'c')
+		count = ft_printchar((char)va_arg(args, int));
+	else if (type == 's')
+		count = ft_printstr(va_arg(args, char *), count);
+	/* … une branche par conversion … */
+	else
+		return (-1);
+```
+
+:::caution[Pourquoi `va_arg(args, int)` pour un `%c` ?]
+Les arguments variadiques subissent la **promotion par défaut** : un `char` ou un `short` est converti en `int` avant d'être passé, et un `float` en `double`. Écrire `va_arg(args, char)` est un comportement indéfini (GCC prévient d'ailleurs que le programme plantera). On lit un `int`, puis on le convertit en `char`.
+:::
+
+:::tip[`%p` et `unsigned long`]
+Un pointeur fait 8 octets sur une machine 64 bits, un `unsigned int` seulement 4. Pour `%p`, je lis donc un `unsigned long` (qui fait la taille d'un pointeur sous Linux 64 bits), puis je l'affiche en hexadécimal avec le préfixe `0x`.
+:::
+
+## La valeur de retour attendue
+
+Comme le vrai `printf`, `ft_printf` doit renvoyer :
+
+- le **nombre de caractères écrits**, en cas de succès ;
+- **-1** en cas d'erreur.
+
+C'est ce qui m'a fait changer de type en cours de route. Mes premières versions utilisaient `size_t` partout pour compter les caractères — logique, c'est une taille. Sauf qu'un `size_t` est **non signé** : il ne peut pas valoir -1. Le 1ᵉʳ décembre, je suis repassé en `int` dans toutes les fonctions, pour que l'erreur puisse remonter jusqu'au `return` de `ft_printf`.
+
+Chaque fonction d'aide suit le même contrat : elle renvoie le nombre de caractères qu'elle a écrits, ou -1. La boucle principale additionne, ou abandonne dès le premier -1 :
+
+```c title="ft_printf.c (extrait)" {3-4}
+	/* dans la boucle, après chaque caractère ou conversion : */
+	if (result < 0)
+		return (-1);
+	count += result;
+```
+
+Et `ft_printf` elle-même ne fait plus qu'encadrer cette boucle, placée dans une fonction `static` à part :
+
+```c title="ft_printf.c (extrait)"
+	va_start(args, format);
+	count = ft_parse(format, args);
+	va_end(args);
+	return (count);
+```
+
+:::caution[Ne pas oublier `va_end` sur le chemin d'erreur]
+Ma première version faisait un simple `return (-1)` au milieu de la boucle de `ft_printf`, ce qui quittait la fonction sans `va_end`. Sur Linux x86-64, `va_end` ne fait presque rien, donc aucun symptôme visible — mais le standard C l'exige avant chaque sortie. Ajouter un `va_end` dans la boucle faisait dépasser les 25 lignes de la Norme, d'où le découpage : `ft_parse` fait la boucle et peut renvoyer -1 à tout moment, `ft_printf` ne fait que `va_start`, l'appel, puis `va_end` — un seul, quel que soit le résultat.
+:::
+
+Quelques valeurs attendues, tirées de mon `main` de test :
+
+| Appel | Affiche | Retour |
+|---|---|---|
+| `ft_printf("")` | rien | `0` |
+| `ft_printf("Hello World\n")` | `Hello World` + retour à la ligne | `12` |
+| `ft_printf("%d %d", -1, -2147483648)` | `-1 -2147483648` | `14` |
+| `ft_printf("%x %X", 4294967295, 4294967295)` | `ffffffff FFFFFFFF` | `17` |
+| `ft_printf("%s", NULL)` | `(null)` | `6` |
+| `ft_printf("%p", NULL)` | `(nil)` | `5` |
+| `ft_printf("abc%")` | `abc` | `-1` (conversion manquante) |
+
+## La difficulté : quand `write` n'écrit pas
+
+C'est la partie qui m'a pris le plus de temps, et que je n'avais même pas en tête au départ. Ma première `ft_printchar` ressemblait à ça :
+
+```c title="ft_printchar.c"
+int	ft_printchar(char c)
+{
+	write(1, &c, 1);
+	return (1);
+}
+```
+
+Elle renvoie 1… même si rien n'a été écrit. Or `write` peut échouer : il renvoie alors **-1** et range la cause dans `errno`. Ça arrive par exemple quand :
+
+- la sortie standard a été **fermée** (`EBADF`, *Bad file descriptor*) ;
+- le disque est **plein**, ou la sortie est redirigée vers `/dev/full` (`ENOSPC`, *No space left on device*) ;
+- la sortie est un pipe dont le lecteur est parti (`EPIPE`).
+
+Dans ces cas, `ft_printf` doit renvoyer -1, pas le nombre de caractères qu'elle *croyait* avoir écrits.
+
+### Comment je gère l'erreur
+
+<Steps>
+
+1. **Renvoyer directement le retour de `write`.** Pour un caractère, `write` renvoie 1 en cas de succès et -1 en cas d'échec : c'est exactement le contrat voulu. `ft_printchar` se réduit donc à transmettre ce que `write` renvoie, au lieu d'un `1` écrit en dur.
+
+2. **Tester chaque `write` dans les fonctions récursives.** Les nombres sont affichés récursivement : on s'appelle sur `n / 16`, puis on écrit le chiffre `n % 16`. Une erreur peut donc survenir au fond de la récursion : il faut vérifier à la fois son propre `write` et le compteur renvoyé par l'appel récursif.
+
+   ```c title="ft_printhex.c (extrait)" {3-4}
+   	if (n >= 16)
+   		count = ft_printhex(n / 16, format, count);
+   	if (write(1, &base[n % 16], 1) == -1 || count == -1)
+   		return (-1);
+   	return (++count);
+   ```
+
+3. **Vérifier aussi les écritures « annexes ».** Les préfixes et les textes spéciaux passent eux aussi par `write` : le `(null)` de `%s`, le `0x` et le `(nil)` de `%p`, le `-` des négatifs. Ce sont ceux que j'avais oubliés au début.
+
+   ```c title="ft_printstr.c (extrait)" {3-4}
+   	if (!str)
+   	{
+   		if (write(1, "(null)", 6) == -1)
+   			return (-1);
+   		return (6);
+   	}
+   ```
+
+   Même réflexe pour le `0x` et le `(nil)` de `%p`, et pour le `-` des nombres négatifs : chaque `write`, même d'un seul caractère, est suivi de son test.
+
+4. **Faire remonter le -1 jusqu'au bout.** C'est le rôle du test `if (result < 0)` dans `ft_parse` : dès qu'une conversion échoue, la boucle s'arrête et renvoie -1, que `ft_printf` transmet après son `va_end`.
+
+</Steps>
+
+### Ce que fait le vrai `printf` (et pourquoi ce n'est pas pareil)
+
+En testant, j'ai eu une surprise : dans les mêmes conditions, le vrai `printf` ne renvoie **pas** -1.
+
+```txt
+--- stdout fermé (./test >&-)
+ft_printf -> -1 (errno: Bad file descriptor)
+printf    -> 9 (errno: Bad file descriptor)
+printf sans buffer -> -1 (errno: Bad file descriptor)
+
+--- sortie pleine (./test > /dev/full)
+ft_printf -> -1 (errno: No space left on device)
+printf    -> 9 (errno: Success)
+printf sans buffer -> -1 (errno: No space left on device)
+```
+
+La raison : `printf` ne fait pas un `write` par caractère. Il remplit un **buffer** en mémoire et ne l'écrit qu'à la fin (ou quand il est plein). Au moment où il renvoie 9, rien n'a encore été envoyé : l'erreur se produira plus tard, à la vidange du buffer, et `printf` ne pourra plus la signaler. Avec le buffer désactivé (`setvbuf(stdout, NULL, _IONBF, 0)`), `printf` se comporte exactement comme mon `ft_printf`.
+
+Comme le sujet interdit le buffer, `ft_printf` écrit directement : il **voit** chaque échec et peut renvoyer -1 tout de suite.
+
+## Comment le tester
+
+### 1. Fermer la sortie standard
+
+Le plus simple : lancer le programme de test avec stdout fermée. `>&-` ferme le descripteur 1 avant le lancement.
+
+```sh
+./test_printf >&-
+```
+
+Comme stdout est fermée, les résultats doivent être affichés sur la **sortie d'erreur**. C'est pour ça que mon `main` de test utilise `dprintf(2, …)` :
+
+```c title="tests/main.c"
+i = ft_printf("Hello World\n");
+dprintf(2, "String (expected 12): %d\n\n", i);
+```
+
+En temps normal, la ligne affiche `12`. Avec `>&-`, elle doit afficher `-1`.
+
+### 2. Rediriger vers `/dev/full`
+
+`/dev/full` est un fichier spécial de Linux qui refuse toute écriture avec « disque plein ». Ça teste un autre code d'erreur que `EBADF` :
+
+```sh
+./test_printf > /dev/full
+```
+
+### 3. Faire échouer le N-ième `write`
+
+Les deux tests précédents font échouer **tous** les `write`. Pour vérifier que l'erreur remonte bien du fond d'une récursion, on peut faire échouer un `write` précis, sans toucher au code de `ft_printf`, grâce à l'option `--wrap` de l'éditeur de liens : chaque appel à `write` passe alors par `__wrap_write`, qui peut décider d'échouer.
+
+```c title="wrap.c"
+#include <unistd.h>
+#include <stdlib.h>
+#include <errno.h>
+
+ssize_t	__real_write(int fd, const void *buf, size_t n);
+
+/* Fait échouer le N-ième write sur stdout (FAIL_AT=N), puis tous les suivants. */
+ssize_t	__wrap_write(int fd, const void *buf, size_t n)
+{
+	static int	calls;
+	char		*env;
+
+	env = getenv("FAIL_AT");
+	if (fd == 1 && env && *env && ++calls >= atoi(env))
+	{
+		errno = EIO;
+		return (-1);
+	}
+	return (__real_write(fd, buf, n));
+}
+```
+
+```sh
+cc -g3 *.c wrap.c -Wl,--wrap=write -o wraptest
+./wraptest              # ft_printf("%d", -42)
+FAIL_AT=1 ./wraptest    # le '-' échoue
+FAIL_AT=2 ./wraptest    # le '4' échoue
+FAIL_AT=3 ./wraptest    # le '2' échoue
+```
+
+```txt
+sans FAIL_AT: -42 -> 3
+FAIL_AT=1   :  -> -1
+FAIL_AT=2   : - -> -1
+FAIL_AT=3   : -4 -> -1
+```
+
+Dans les trois cas, l'affichage s'arrête à l'endroit de l'échec et `ft_printf` renvoie bien -1.
+
+### 4. Tester les cas spéciaux un par un
+
+Les sorties « spéciales » (`(null)`, `(nil)`, le `-`) sont faciles à oublier, parce qu'elles ne passent pas par la boucle d'écriture principale. Un petit test dédié, lancé avec stdout fermée :
+
+```c title="edge.c"
+#include "ft_printf.h"
+#include <stdio.h>
+
+int	main(void)
+{
+	dprintf(2, "%%s NULL -> %d\n", ft_printf("%s", NULL));
+	dprintf(2, "%%p NULL -> %d\n", ft_printf("%p", NULL));
+	dprintf(2, "%%p ptr  -> %d\n", ft_printf("%p", (void *)0x2a));
+	dprintf(2, "%%d -5   -> %d\n", ft_printf("%d", -5));
+	return (0);
+}
+```
+
+```sh
+./edge         # sortie normale
+./edge >&-     # stdout fermée
+```
+
+```txt
+--- sortie normale
+(null)%s NULL -> 6
+(nil)%p NULL -> 5
+0x2a%p ptr  -> 4
+-5%d -5   -> 2
+
+--- stdout fermée
+%s NULL -> -1
+%p NULL -> -1
+%p ptr  -> -1
+%d -5   -> -1
+```
+
+En sortie normale, chaque conversion renvoie sa longueur ; avec stdout fermée, toutes renvoient `-1`. C'est ce test qui m'a montré que `(null)`, `(nil)`, `0x` et le `-` n'étaient pas vérifiés au départ : avant la correction, `ft_printf("%s", NULL)` renvoyait 6 même sans rien avoir écrit.
+
+### 5. Les outils de vérification
+
+Mon Makefile accepte deux options, pour compiler en mode débogage ou avec les sanitizers :
+
+```sh
+make DEBUG=1       # -g3 -O0, pour GDB ou LLDB
+make SANITIZE=1    # -fsanitize=address,undefined
+```
+
+`-fsanitize=undefined` est particulièrement utile ici : il signale à l'exécution les `va_arg` lus avec le mauvais type, et les dépassements d'entier comme `-(-2147483648)`. Pour aller plus loin, voir le [guide de débogage](/debogage/).
+
+## Ce que je retiens
+
+- Une fonction variadique ne connaît ni le nombre ni le type de ses arguments : c'est le **format** qui fait foi, et `va_arg` doit utiliser le type **promu** (`int` pour un `char`).
+- Le type de retour compte : un compteur qui doit pouvoir valoir -1 ne peut pas être un `size_t`.
+- **Un appel système peut échouer.** `write` n'est pas une formalité : son retour doit être vérifié, et l'erreur remontée jusqu'à l'appelant.
+- Tester les cas d'échec, ça s'organise : `>&-`, `/dev/full`, et `--wrap` pour viser un appel précis.
