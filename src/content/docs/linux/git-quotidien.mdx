@@ -1,0 +1,233 @@
+---
+title: Git au quotidien
+description: "Les commandes Git dont on a vraiment besoin à 42 : configurer,
+  committer, lire l'historique, annuler une erreur, travailler en branche et
+  rendre un projet propre sur Vogsphere."
+sidebar:
+  order: 2
+  label: Git au quotidien
+ft_sources: []
+---
+
+import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+À 42, on rend chaque projet en le poussant sur un dépôt Git de l'école. Git, c'est d'abord ça. Mais c'est aussi un filet de sécurité : tant que tu commits régulièrement, tu peux revenir en arrière après n'importe quelle bêtise. Voici les commandes que j'utilise vraiment, regroupées par situation.
+
+## Configurer Git une fois pour toutes
+
+<Steps>
+
+1. Dis à Git qui tu es (ces infos apparaissent dans chaque commit) :
+
+   ```sh
+   git config --global user.name "ton_login"
+   git config --global user.email "ton_login@student.42.fr"
+   ```
+
+2. Choisis ton éditeur pour les messages de commit, et le nom de branche par défaut :
+
+   ```sh
+   git config --global core.editor vim
+   git config --global init.defaultBranch main
+   ```
+
+3. Crée une clé SSH et ajoute la partie **publique** sur ton profil intra (et sur GitHub si tu t'en sers) :
+
+   ```sh
+   ssh-keygen -t ed25519 -C "ton_login@42"
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+</Steps>
+
+:::caution
+La clé **privée** (`~/.ssh/id_ed25519`, sans `.pub`) ne doit jamais quitter ta machine : ne la copie pas dans un dépôt, ne la colle nulle part.
+:::
+
+## Le cycle de base
+
+```sh
+git clone git@vogsphere...:ton-depot.git libft   # récupérer le dépôt de rendu
+cd libft
+# … tu codes …
+git status                 # qu'est-ce qui a changé ?
+git add ft_strlen.c        # préparer un fichier pour le commit
+git add .                  # tout préparer (attention aux fichiers en trop)
+git commit -m "add ft_strlen"
+git push                   # envoyer sur le dépôt distant
+```
+
+Un fichier passe par trois états :
+
+| Zone | Ce que c'est | Pour y aller |
+| --- | --- | --- |
+| **Répertoire de travail** | tes fichiers tels que tu les édites | tu modifies un fichier |
+| **Index** (*staging*) | ce qui partira dans le prochain commit | `git add` |
+| **Historique** | les commits enregistrés | `git commit` |
+
+`git status` te dit toujours dans quelle zone sont tes fichiers, et souvent quelle commande taper ensuite. Lis-le.
+
+:::tip[Commit souvent, des petits commits]
+Un commit par fonction ou par correction. Si tu casses quelque chose, tu ne perds que quelques minutes de travail, et `git log` devient un journal lisible de ton projet.
+:::
+
+## Lire ce qui s'est passé
+
+```sh
+git diff                         # changements pas encore ajoutés
+git diff --staged                # changements ajoutés, pas encore commités
+git log --oneline --graph        # historique compact
+git log -p ft_split.c            # tout l'historique d'un fichier, avec les diffs
+git show HEAD                    # le dernier commit en détail
+git blame ft_split.c             # qui a modifié chaque ligne, et quand
+```
+
+## Annuler une erreur
+
+C'est la section à garder sous le coude.
+
+| Situation | Commande |
+| --- | --- |
+| J'ai modifié un fichier et je veux revenir à la dernière version commitée | `git restore fichier.c` |
+| J'ai fait `git add` d'un fichier par erreur | `git restore --staged fichier.c` |
+| Je veux corriger le message du dernier commit (pas encore poussé) | `git commit --amend` |
+| J'ai oublié un fichier dans le dernier commit (pas encore poussé) | `git add oubli.c` puis `git commit --amend --no-edit` |
+| Je veux annuler un commit déjà poussé | `git revert ID_DU_COMMIT` (crée un commit inverse) |
+| Je veux récupérer un fichier tel qu'il était il y a 3 commits | `git restore --source=HEAD~3 fichier.c` |
+| J'ai tout cassé et je veux un état d'avant | `git reflog`, puis `git reset --hard ID` |
+
+:::danger[git reset --hard efface ton travail non commité]
+`reset --hard` remet le dossier exactement dans l'état du commit choisi. Tout ce qui n'était pas commité disparaît. Dans le doute, fais d'abord un `git stash` ou une copie.
+:::
+
+:::note[git reflog, la machine à remonter le temps]
+`git reflog` liste tous les endroits où `HEAD` est passé, même après un `reset` ou un `rebase` raté. Tant qu'un travail a été commité une fois, il est presque toujours récupérable.
+:::
+
+## Mettre de côté : stash
+
+Tu es au milieu d'un changement et tu dois revenir à un état propre (tester l'ancienne version, changer de branche) :
+
+```sh
+git stash          # range les modifications en cours
+git stash list     # voir ce qui est rangé
+git stash pop      # les ressortir
+```
+
+## Travailler en branche
+
+Les branches servent à essayer une idée sans abîmer ce qui marche, par exemple réécrire `ft_split` autrement ou commencer les bonus.
+
+```sh
+git switch -c bonus        # créer la branche bonus et y aller
+# … commits …
+git switch main            # revenir sur main
+git merge bonus            # intégrer le travail de bonus
+git branch -d bonus        # supprimer la branche fusionnée
+```
+
+En cas de conflit, Git marque les lignes concernées dans le fichier entre `<<<<<<<` et `>>>>>>>`. Tu choisis la bonne version, tu supprimes les marqueurs, puis `git add` et `git commit`.
+
+## Rendre un projet propre
+
+La moulinette ne regarde que ce qui est dans le dépôt, et refuse souvent les fichiers en trop. Un `.gitignore` évite de pousser les fichiers de compilation :
+
+```gitignore title=".gitignore"
+*.o
+*.a
+*.out
+a.out
+*.dSYM/
+.vscode/
+.idea/
+```
+
+:::caution[Vérifie ce que tu rends]
+Le `.gitignore` est pratique, mais certains sujets interdisent tout fichier non demandé, y compris `.gitignore` lui-même. Lis le sujet. Avant le rendu final :
+:::
+
+<Steps>
+
+1. `make fclean` puis `git status` : il ne doit rien rester d'inattendu.
+2. `git ls-files` : la liste exacte de ce que verra la moulinette.
+3. Clone ton dépôt **ailleurs** et compile-le depuis zéro :
+
+   ```sh
+   git clone git@vogsphere...:ton-depot.git /tmp/verif && cd /tmp/verif && make
+   ```
+
+4. `norminette` dans ce clone.
+
+</Steps>
+
+## Pousser aussi sur GitHub
+
+Le dépôt Vogsphere n'est pas visible publiquement. Pour garder une copie sur GitHub (portfolio, sauvegarde), ajoute un second *remote* :
+
+```sh
+git remote -v                                   # voir les remotes existants
+git remote add github git@github.com:moi/libft.git
+git push github main
+```
+
+:::caution
+Vérifie la politique de ton campus sur la publication des projets avant de rendre un dépôt public.
+:::
+
+## Mes outils autour de Git
+
+Git en ligne de commande suffit, mais quelques outils le rendent plus agréable. Ce sont ceux de [mes dotfiles](/linux/setup-arch/) :
+
+<CardGrid>
+  <Card title="lazygit" icon="seti:git">
+    Une interface Git dans le terminal : stager ligne par ligne, rebaser, résoudre un conflit, tout au clavier. Chez moi l'alias est `lg`.
+  </Card>
+  <Card title="delta" icon="seti:shell">
+    Remplace l'affichage de `git diff` et `git log -p` : coloration syntaxique, numéros de ligne, navigation entre fichiers.
+  </Card>
+  <Card title="difftastic" icon="puzzle">
+    Un diff qui comprend la syntaxe du C au lieu de comparer ligne par ligne. Je l'appelle via l'alias `git dft`.
+  </Card>
+  <Card title="gitleaks" icon="warning">
+    Détecte les mots de passe, tokens et clés commités par erreur. Utile avant de rendre un dépôt public.
+  </Card>
+</CardGrid>
+
+Ma configuration Git, pour reproduire ces réglages :
+
+```ini title="~/.config/git/config"
+[alias]
+	dft = !git -c diff.external=difft diff
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	line-numbers = true
+[merge]
+	conflictStyle = zdiff3
+[diff]
+	colorMoved = default
+```
+
+`conflictStyle = zdiff3` affiche, dans un conflit, la version d'origine en plus des deux versions en concurrence : on comprend beaucoup mieux ce que chaque côté a changé. Côté shell, quelques abréviations fish pour les commandes que je tape le plus :
+
+```fish title="~/.config/fish/config.fish"
+abbr -a lg lazygit
+abbr -a gd 'git diff'
+abbr -a gds 'git diff --staged'
+abbr -a gl 'git log --oneline --graph --decorate'
+abbr -a groot 'cd (git rev-parse --show-toplevel)'
+```
+
+En bash ou zsh, l'équivalent est `alias gd='git diff'`, etc.
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard title="Pro Git (en français)" href="https://git-scm.com/book/fr/v2" description="Le livre de référence, gratuit et traduit." />
+  <LinkCard title="Learn Git Branching" href="https://learngitbranching.js.org/?locale=fr_FR" description="Un jeu interactif pour comprendre les branches, merge et rebase." />
+  <LinkCard title="Oh Shit, Git!?!" href="https://ohshitgit.com/fr" description="Comment se sortir des situations Git les plus courantes." />
+  <LinkCard title="Guide de survie du shell" href="/linux/survie-shell/" description="Les bases du terminal pour 42." />
+</CardGrid>

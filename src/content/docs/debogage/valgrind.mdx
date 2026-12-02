@@ -313,7 +313,7 @@ int	main(void)
 Le premier nœud (ligne 13) est *definitely lost* ; le second (ligne 14) n'est *indirectly lost* que parce qu'on ne peut plus l'atteindre depuis le premier. Libérer correctement la tête avec `ft_lstclear` fait disparaître les deux.
 
 :::caution[Les fuites ne s'affichent qu'à la fin]
-Valgrind ne compte les fuites qu'à la **sortie** du programme. Un programme qui ne se termine jamais (serveur `minitalk`, boucle de `minishell`) doit être quitté proprement (`Ctrl+D`, `exit`…) pour obtenir le rapport. Un `Ctrl+C` qui tue le processus fausse les résultats.
+Valgrind ne compte les fuites qu'à la **sortie** du programme. Un programme qui ne se termine jamais (serveur `minitalk`, boucle de lecture) doit être quitté proprement (`Ctrl+D`, `exit`…) pour obtenir le rapport. Un `Ctrl+C` qui tue le processus fausse les résultats.
 :::
 
 ## Les descripteurs de fichiers
@@ -419,7 +419,7 @@ leaks --atExit -- ./prog hello world
 |---|---|
 | Pas de numéros de ligne, seulement des adresses | Recompiler avec `-g` |
 | Le rapport pointe vers `vg_replace_malloc.c` ou `strlen` | Normal : ce sont les remplacements de Valgrind, remonte la pile jusqu'à ton code |
-| Des fuites dans `readline` (minishell) | Elles viennent de la bibliothèque, pas de toi : utilise un fichier de suppression (`--suppressions=readline.supp`) |
+| Des fuites dans `readline` | Elles viennent de la bibliothèque, pas de toi : utilise un fichier de suppression (`--suppressions=readline.supp`) |
 | `Warning: set address range perms: large range` | Grosse allocation, sans gravité |
 | Le programme est extrêmement lent | Normal ; réduis la taille des entrées pour les tests |
 

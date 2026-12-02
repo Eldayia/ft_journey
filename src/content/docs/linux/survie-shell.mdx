@@ -1,0 +1,271 @@
+---
+title: Guide de survie du shell à 42
+description: "Les commandes et réflexes de terminal indispensables à 42 : se
+  déplacer, manipuler des fichiers, rediriger, chercher, gérer les processus et
+  travailler sans sudo sur les machines de l'école."
+sidebar:
+  order: 1
+  label: Survie shell
+ft_sources: []
+---
+
+import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
+
+À 42, tout se passe dans un terminal : écrire le code, compiler, lancer la Norminette, rendre ses projets avec Git. Pas besoin de tout savoir dès le premier jour. Il faut juste quelques réflexes solides, et cette page les rassemble dans l'ordre où on en a besoin.
+
+:::note[Shell, terminal, quelle différence ?]
+Le **terminal** est la fenêtre (Ghostty, Kitty, GNOME Terminal…). Le **shell** est le programme qui lit tes commandes et les exécute à l'intérieur (`bash`, `zsh`, `fish`). Les commandes de cette page marchent dans `bash` et `zsh`, les deux shells qu'on croise le plus à 42, et presque toutes dans `fish`. Quand la syntaxe diffère, un onglet donne la version fish.
+:::
+
+## Se repérer et se déplacer
+
+```sh
+pwd                 # où suis-je ?
+ls -la              # tout le contenu, fichiers cachés compris, avec les droits
+cd ~/projets/libft  # aller dans un dossier
+cd ..               # remonter d'un cran
+cd -                # revenir au dossier précédent
+cd                  # retourner dans ton home (~)
+```
+
+| Symbole | Signification |
+| --- | --- |
+| `~` | ton dossier personnel |
+| `.` | le dossier courant |
+| `..` | le dossier parent |
+| `/` | la racine du système |
+| `*` | n'importe quelle suite de caractères (`*.c` = tous les fichiers C) |
+
+:::tip[La touche Tab]
+**Tab** complète les noms de fichiers et de commandes ; deux fois Tab liste les possibilités. Ne tape jamais un chemin en entier, et si Tab ne complète rien, c'est que le fichier n'existe pas où tu crois.
+:::
+
+## Manipuler des fichiers
+
+```sh
+mkdir -p ex00/src        # créer un dossier (et ses parents)
+touch ft_putchar.c       # créer un fichier vide
+cp ft_putchar.c ../ex01/ # copier
+cp -r ex00 ex00_backup   # copier un dossier
+mv a.c b.c               # renommer ou déplacer
+rm fichier.o             # supprimer un fichier
+rm -r dossier/           # supprimer un dossier et son contenu
+```
+
+:::danger[rm ne pardonne pas]
+Il n'y a pas de corbeille dans le terminal : `rm` supprime **définitivement**. Avant un `rm -rf`, relis la commande, surtout s'il y a une variable ou un `*` dedans. Un `rm -rf ~/ projet` (avec un espace en trop) efface ton home entier.
+:::
+
+Pour lire un fichier :
+
+```sh
+cat main.c          # tout afficher
+less main.c         # paginer (q pour quitter, / pour chercher)
+head -n 20 main.c   # les 20 premières lignes
+tail -f log.txt     # suivre un fichier qui grossit
+```
+
+## Le manuel : man
+
+Avant de chercher sur internet, demande au manuel. C'est la documentation de référence, disponible hors ligne et pendant les exams.
+
+```sh
+man ls          # page d'une commande
+man 3 printf    # page de la fonction C (section 3), pas de la commande
+man 2 write     # appel système (section 2)
+man -k strdup   # chercher une page par mot-clé
+```
+
+| Section | Contenu |
+| --- | --- |
+| 1 | commandes du shell (`ls`, `cc`, `make`) |
+| 2 | appels système (`write`, `read`, `open`, `fork`) |
+| 3 | fonctions de la bibliothèque C (`malloc`, `strlen`, `printf`) |
+
+Dans `man`, `/mot` cherche, `n` passe au résultat suivant, `q` quitte.
+
+## Redirections et pipes
+
+C'est la partie la plus rentable à apprendre : elle sert tous les jours, et elle prépare directement pipex.
+
+Chaque programme a trois flux : **l'entrée standard** (fd 0), **la sortie standard** (fd 1) et **la sortie d'erreur** (fd 2).
+
+```sh
+./a.out > out.txt        # sortie standard dans un fichier (écrase)
+./a.out >> out.txt       # ajoute à la fin
+./a.out 2> err.txt       # sortie d'erreur dans un fichier
+./a.out > all.txt 2>&1   # les deux dans le même fichier
+./a.out 2> /dev/null     # jeter les erreurs
+./a.out < input.txt      # lire l'entrée depuis un fichier
+```
+
+Un **pipe** `|` branche la sortie d'une commande sur l'entrée de la suivante :
+
+```sh
+ls -l | wc -l                    # compter les lignes de ls
+cat -e main.c | grep ' $'        # repérer les espaces en fin de ligne
+./a.out | cat -e                 # voir les \n ($) et caractères invisibles
+history | grep norminette        # retrouver une commande passée
+```
+
+:::tip[cat -e, l'ami de ft_printf et get_next_line]
+`cat -e` affiche un `$` à chaque fin de ligne et rend visibles les caractères de contrôle. Pratique pour vérifier qu'il y a bien (ou pas) un `\n` à la fin de ta sortie.
+:::
+
+## Chercher
+
+```sh
+grep -rn "malloc" .              # où j'appelle malloc, avec numéros de ligne
+grep -rn "printf" --include="*.c" .   # seulement dans les .c
+find . -name "*.o"               # trouver tous les .o
+find . -name "*.o" -delete       # … et les supprimer
+find . -type f -name "*.c" | wc -l    # combien de fichiers C ?
+```
+
+Avant de rendre un projet, ces deux-là évitent des mauvaises surprises :
+
+```sh
+grep -rn "printf\|TODO" --include="*.c" .   # printf de debug oubliés ?
+git status --ignored                         # fichiers en trop ?
+```
+
+## Compiler et vérifier
+
+```sh
+cc -Wall -Wextra -Werror main.c ft_*.c -o test
+./test
+cc -g -Wall -Wextra -Werror *.c -o test   # avec les infos de débogage
+norminette                                # tout le dossier courant
+norminette ft_strlen.c libft.h            # des fichiers précis
+make && make clean && make re             # les règles classiques
+```
+
+Si un programme plante, la section [Débogage](/debogage/) explique comment utiliser GDB, LLDB et Valgrind.
+
+## Processus : arrêter, suspendre, tuer
+
+| Raccourci / commande | Effet |
+| --- | --- |
+| **Ctrl+C** | interrompt le programme (envoie `SIGINT`) |
+| **Ctrl+Z** | le suspend (il est en pause, pas arrêté) |
+| **Ctrl+D** | fin d'entrée (EOF) : ferme `cat`, un shell, un programme qui lit l'entrée… |
+| `jobs` | liste les programmes suspendus |
+| `fg` | reprend le dernier programme suspendu |
+| `ps aux \| grep a.out` | trouver un processus et son PID |
+| `kill PID` | demande poliment l'arrêt (`SIGTERM`) |
+| `kill -9 PID` | arrêt forcé (`SIGKILL`) |
+
+:::caution[Ctrl+Z n'est pas Ctrl+C]
+Un programme suspendu avec Ctrl+Z tourne encore en arrière-plan et garde ses fichiers ouverts. Si `make` ou ton programme se comporte bizarrement, vérifie `jobs`.
+:::
+
+## Raccourcis qui font gagner du temps
+
+| Raccourci | Action |
+| --- | --- |
+| **↑ / ↓** | historique des commandes |
+| **Ctrl+R** | rechercher dans l'historique (tape un bout de commande) |
+| **Ctrl+A / Ctrl+E** | début / fin de ligne |
+| **Ctrl+W** | effacer le mot précédent |
+| **Ctrl+U** | effacer jusqu'au début de la ligne |
+| **Ctrl+L** | nettoyer l'écran (comme `clear`) |
+| `!!` | relancer la dernière commande (`sudo !!` chez toi) |
+| `!$` | dernier argument de la commande précédente |
+
+## Variables d'environnement et PATH
+
+```sh
+echo $HOME       # ton dossier personnel
+echo $USER       # ton login
+echo $PATH       # où le shell cherche les commandes
+env              # toutes les variables
+export EDITOR=vim
+```
+
+Quand tu tapes `norminette`, le shell cherche un exécutable du même nom dans chaque dossier de `PATH`, dans l'ordre. Si tu obtiens `command not found` juste après une installation, c'est presque toujours que le dossier d'installation (souvent `~/.local/bin`) n'est pas dans `PATH` :
+
+<Tabs syncKey="shell">
+<TabItem label="bash / zsh">
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Pour que ça dure, ajoute cette ligne dans `~/.zshrc` (ou `~/.bashrc`), puis recharge avec `source ~/.zshrc`.
+
+</TabItem>
+<TabItem label="fish">
+
+```fish
+fish_add_path ~/.local/bin
+```
+
+Une seule fois suffit : fish retient le chemin pour toutes les sessions suivantes.
+
+</TabItem>
+</Tabs>
+
+## Personnaliser son shell : alias et fonctions
+
+Un **alias** est un raccourci de commande, une **fonction** un mini-script. Ils vivent dans le fichier de configuration du shell.
+
+<Tabs syncKey="shell">
+<TabItem label="bash / zsh">
+
+```sh title="~/.zshrc"
+alias ll='ls -lah'
+alias gl='git log --oneline --graph --decorate'
+alias groot='cd "$(git rev-parse --show-toplevel)"'   # racine du dépôt Git
+
+# créer un dossier et y entrer
+mkcd() {
+    mkdir -p -- "$1" && cd -- "$1"
+}
+
+# copie de sauvegarde datée d'un fichier
+backup() {
+    cp -a -- "$1" "$1.backup-$(date +%Y%m%d-%H%M%S)"
+}
+```
+
+</TabItem>
+<TabItem label="fish">
+
+```fish title="~/.config/fish/config.fish"
+# une abréviation se déploie en commande complète quand tu tapes Espace
+abbr -a ll 'ls -lah'
+abbr -a gl 'git log --oneline --graph --decorate'
+abbr -a groot 'cd (git rev-parse --show-toplevel)'
+
+# créer un dossier et y entrer
+function mkcd
+    mkdir -p -- $argv[1]; and cd -- $argv[1]
+end
+
+# copie de sauvegarde datée d'un fichier
+function backup
+    cp -a -- $argv[1] $argv[1].backup-(date +%Y%m%d-%H%M%S)
+end
+```
+
+C'est le shell que j'utilise chez moi (voir [mon setup](/linux/setup-arch/#le-terminal)). Les abréviations ont un avantage sur les alias : l'historique garde la vraie commande, pas le raccourci.
+
+</TabItem>
+</Tabs>
+
+## Sur les machines de l'école
+
+Les postes de 42 sont partagés et tu n'y as pas les droits administrateur. Quelques conséquences :
+
+- **pas de `sudo`** : installe tes outils dans ton home, par exemple `pipx install norminette` ou `python3 -m pip install --user c-formatter-42`, qui atterrissent dans `~/.local/bin` (pense au `PATH`) ;
+- **ton home a un quota** : les caches (navigateurs, Flatpak, `~/.cache`) le remplissent vite. `du -sh ~/.* ~/* 2>/dev/null | sort -h` montre ce qui prend de la place. Selon les campus, des dossiers comme `goinfre` servent au stockage temporaire, mais leur contenu n'est pas conservé ;
+- **ta config te suit** si elle est dans ton home : un `~/.zshrc` (ou une config fish) bien rangé, versionné avec Git, se réinstalle en une minute sur n'importe quel poste. C'est le principe des [dotfiles](/linux/setup-arch/#mes-dotfiles-avec-gnu-stow).
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard title="Git au quotidien" href="/linux/git-quotidien/" description="Les commandes Git utiles pour les projets 42, du premier commit au rendu." />
+  <LinkCard title="Mon setup Arch" href="/linux/setup-arch/" description="Mes applis, mon terminal, mon Neovim pour 42 et mes dotfiles." />
+  <LinkCard title="tldr" href="https://tldr.sh" description="Des pages de man résumées avec des exemples : tldr tar, tldr find…" />
+  <LinkCard title="Explainshell" href="https://explainshell.com" description="Colle une commande, il explique chaque morceau." />
+</CardGrid>

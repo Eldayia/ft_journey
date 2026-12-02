@@ -1,0 +1,42 @@
+---
+title: Linux
+description: "Le terminal, Git et mon environnement Arch : ce qu'il faut savoir
+  de Linux pour être à l'aise à 42."
+sidebar:
+  order: 0
+  label: Introduction
+ft_sources: []
+---
+
+import { CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+À 42, Linux n'est pas une option : les postes de l'école tournent dessus, la moulinette compile sur Linux, et la plupart des projets (pipex, minitalk, Born2beroot) parlent directement au système. Cette section rassemble ce qui m'a rendu à l'aise dans le terminal, dans l'ordre où je le conseille.
+
+## Par où commencer
+
+<Steps>
+
+1. **Le shell.** Se déplacer, rediriger, chercher, arrêter un programme : les réflexes de tous les jours.
+2. **Git.** Rendre ses projets, revenir en arrière après une erreur, garder un historique propre.
+3. **Son propre environnement.** Une fois les bases acquises, personnaliser son terminal et son éditeur, et versionner sa config pour la retrouver partout.
+
+</Steps>
+
+## Les pages
+
+<CardGrid>
+  <LinkCard title="Guide de survie du shell" href="/linux/survie-shell/" description="Navigation, fichiers, man, redirections et pipes, grep et find, processus, PATH, et les contraintes des postes de l'école." />
+  <LinkCard title="Git au quotidien" href="/linux/git-quotidien/" description="Le cycle add/commit/push, lire l'historique, annuler une erreur, les branches et la checklist avant le rendu." />
+  <LinkCard title="Mon setup Arch" href="/linux/setup-arch/" description="Niri et DMS, Kitty et fish, Neovim configuré pour la Norme, mes applications et mes dotfiles avec GNU Stow." />
+</CardGrid>
+
+:::tip[Pas besoin d'Arch pour suivre]
+Les deux premières pages valent pour n'importe quel Linux, et même pour macOS : ce sont les mêmes commandes et le même Git qu'à l'école. Seule la dernière décrit ma machine.
+:::
+
+## Ailleurs sur le site
+
+<CardGrid>
+  <LinkCard title="Guide de débogage" href="/debogage/" description="GDB, LLDB et Valgrind pour comprendre pourquoi un programme plante." />
+  <LinkCard title="Mon kit d'indépendance numérique" href="/ressources/independance-numerique/" description="Pourquoi Arch, et les logiciels libres que j'utilise au quotidien." />
+</CardGrid>

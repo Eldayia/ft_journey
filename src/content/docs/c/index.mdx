@@ -1,0 +1,43 @@
+---
+title: Programmation C
+description: "Les notions de C apprises en route à 42 : mémoire dynamique,
+  listes chaînées et ressources pour Libft, expliquées pour être relues la
+  veille d'une éval."
+sidebar:
+  order: -1
+  label: Introduction
+ft_sources: []
+---
+
+import { CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+Le C est le langage de tout le début du tronc commun de 42. Cette section rassemble les notions que j'ai dû vraiment comprendre pour avancer dans les projets : pas un cours complet, mais des fiches ciblées, écrites pour être relues la veille d'une évaluation, ou par la prochaine personne qui bloque dessus.
+
+## Les pages
+
+<CardGrid>
+  <LinkCard title="Ressources pour Libft" href="/c/ressources-libft/" description="Fiches du site, man pages, testeurs, Norminette, outils mémoire et débogueurs : tout ce qui aide pour Libft." />
+  <LinkCard title="Mémoire dynamique : malloc, calloc, free" href="/c/memoire-dynamique/" description="Stack et heap, vérifier les retours, tableaux de chaînes, fuites et outils pour les traquer." />
+  <LinkCard title="Listes chaînées" href="/c/listes-chainees/" description="La structure t_list, pourquoi passer un t_list **, et les 9 fonctions ft_lst* pas à pas." />
+</CardGrid>
+
+## Par où commencer
+
+<Steps>
+
+1. **La mémoire dynamique** d'abord : presque toutes les fonctions de Libft qui renvoient une nouvelle chaîne appellent `malloc`, et c'est là que se cachent la plupart des erreurs.
+2. **Les listes chaînées** ensuite : elles reposent sur les pointeurs et l'allocation, et reviennent dans les projets suivants.
+3. **Les ressources** pour aller plus loin et tester ton code.
+
+</Steps>
+
+:::tip[Le réflexe man]
+Avant de recoder une fonction de la libc, lis sa page de manuel : `man 3 strlcpy`, `man 3 malloc`. Elle donne le comportement exact attendu, y compris les cas limites que la moulinette vérifie. Voir le [guide de survie du shell](/linux/survie-shell/#le-manuel--man).
+:::
+
+## Ailleurs sur le site
+
+<CardGrid>
+  <LinkCard title="Guide de débogage" href="/debogage/" description="GDB, LLDB et Valgrind quand le programme plante ou fuit." />
+  <LinkCard title="42 Paris" href="/42/" description="Les projets où ces notions servent." />
+</CardGrid>

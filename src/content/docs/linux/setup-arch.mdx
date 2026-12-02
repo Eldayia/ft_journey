@@ -1,0 +1,253 @@
+---
+title: Mon setup Arch pour coder à 42
+description: "Mon environnement Arch Linux : Niri et DankMaterialShell, Kitty
+  et fish, Neovim configuré pour la Norme, mes applications au quotidien et mes
+  dotfiles déployés avec GNU Stow."
+sidebar:
+  order: 3
+  label: Mon setup Arch
+ft_sources: []
+---
+
+import { Card, CardGrid, LinkCard, Steps, FileTree, LinkButton } from '@astrojs/starlight/components';
+
+Chez moi, je code sur Arch Linux avec un environnement que j'ai assemblé pièce par pièce. Toute la configuration est versionnée dans un dépôt public, avec des scripts qui réinstallent la machine. Cette page en fait le tour : le bureau, le terminal, les outils pour 42, mes applications, et comment tout ça est déployé.
+
+<LinkButton href="https://github.com/eldayia/dotfiles" variant="primary" icon="github">Voir mes dotfiles sur GitHub</LinkButton>
+
+:::note[Pourquoi Arch ?]
+J'explique ce choix, et pourquoi je ne recommande pas Omarchy, dans [Mon kit d'indépendance numérique](/ressources/independance-numerique/). Si tu débutes, CachyOS donne une base Arch clé en main. Tout ce qui suit s'applique aussi.
+:::
+
+## Vue d'ensemble
+
+<CardGrid>
+  <Card title="Bureau" icon="laptop">
+    **Niri-Spicy** (compositeur Wayland en colonnes défilantes, avec effets de flou) et **DankMaterialShell** pour la barre, les notifications et le lanceur. Connexion avec **greetd**.
+  </Card>
+  <Card title="Terminal" icon="seti:shell">
+    **Kitty**, le shell **fish** avec le prompt **Starship**, et une collection d'outils CLI modernes.
+  </Card>
+  <Card title="Code" icon="pencil">
+    **Neovim** configuré pour 42 (header, Norminette, formatter), **CLion** et **VS Code** avec clangd.
+  </Card>
+  <Card title="Apparence" icon="star">
+    **Catppuccin Mocha** partout : terminal, GTK, Qt, Neovim, bat, delta, btop, IDE…
+  </Card>
+</CardGrid>
+
+## Le système
+
+- **Noyaux** `linux` et `linux-lts` : si une mise à jour du noyau pose problème, je redémarre sur la LTS.
+- **Btrfs + Snapper + snap-pac** : chaque transaction `pacman` crée automatiquement un instantané avant/après de la racine. Une mise à jour ratée se répare en revenant à l'instantané précédent. Btrfs Assistant permet de les parcourir.
+- **zram** pour la mémoire d'échange compressée, **fstrim** pour le SSD, **smartd** pour surveiller la santé du disque.
+- **paru** pour l'AUR, **topgrade** (alias `up`) pour tout mettre à jour d'un coup : paquets, Flatpak, plugins Neovim et dépôt de dotfiles.
+- **keyd** pour remapper la touche Super, et **Pika Backup** pour les sauvegardes externes.
+
+:::caution[Un instantané n'est pas une sauvegarde]
+Les instantanés Snapper sont sur le même disque que le système : si le SSD meurt, ils meurent avec. Pika Backup s'occupe des vraies sauvegardes, sur un autre support.
+:::
+
+## Le terminal
+
+**Kitty** en JetBrainsMono Nerd Font, thème Catppuccin Mocha, fond légèrement transparent, onglets en haut au style *powerline*. Il affiche une traînée derrière le curseur et envoie une notification quand une longue commande se termine pendant que je suis sur une autre fenêtre. C'est pratique pour un `make re` ou un testeur.
+
+Dedans, le shell **fish** avec le prompt **Starship**. Fish fait d'origine ce qui demande plusieurs plugins sous Zsh : suggestions automatiques tirées de l'historique, coloration de la commande pendant qu'on la tape (en rouge si elle n'existe pas), complétion des options à partir des pages de `man`. Starship affiche la branche Git, l'état du dépôt et la durée de la dernière commande.
+
+:::caution[fish n'est pas compatible POSIX]
+La syntaxe de fish diffère de bash et zsh (`set -gx VAR valeur` au lieu de `export VAR=valeur`, `(commande)` au lieu de `$(commande)`, des fonctions écrites autrement). Les scripts `.sh` et les Makefile continuent de tourner avec `bash` ou `sh`, donc ça ne gêne pas pour coder.
+:::
+
+Les outils qui ont remplacé les classiques :
+
+| Outil | Remplace | Rôle |
+| --- | --- | --- |
+| [eza](https://eza.rocks) | `ls` | listes avec icônes, statut Git, vue en arbre |
+| [bat](https://github.com/sharkdp/bat) | `cat` | coloration syntaxique et numéros de ligne |
+| [ripgrep](https://github.com/BurntSushi/ripgrep) / [fd](https://github.com/sharkdp/fd) | `grep` / `find` | recherche rapide qui respecte le `.gitignore` |
+| [zoxide](https://github.com/ajeetdsouza/zoxide) | `cd` | `z libft` saute au dossier le plus utilisé qui correspond |
+| [fzf](https://github.com/junegunn/fzf) | — | recherche floue de fichiers et dossiers, avec aperçu |
+| [Atuin](https://atuin.sh) | historique | Ctrl+R : historique cherchable avec contexte |
+| [btop](https://github.com/aristocratos/btop) | `top` | moniteur système |
+| [Yazi](https://yazi-rs.github.io) | gestionnaire de fichiers | navigation au clavier avec aperçus |
+| [Zellij](https://zellij.dev) | `tmux` | sessions, onglets et panneaux dans le terminal |
+| [tealdeer](https://github.com/tealdeer-rs/tealdeer) | `man` (en résumé) | `tldr`, pages en français d'abord |
+| [navi](https://github.com/denisidoro/navi) | aide-mémoire | fiches de commandes interactives |
+| [ouch](https://github.com/ouch-org/ouch) | `tar`, `unzip` | compresser, extraire, lister n'importe quelle archive |
+| [duf](https://github.com/muesli/duf) / [dust](https://github.com/bootandy/dust) | `df` / `du` | place disque, lisible |
+
+Les plus utiles à 42 : **zoxide**, **fzf** et **Atuin**. On passe sa journée à sauter entre projets et à relancer les mêmes commandes.
+
+## Coder pour 42
+
+### Neovim
+
+Ma configuration Neovim (avec lazy.nvim) est pensée pour la Norme :
+
+| Raccourci | Action |
+| --- | --- |
+| **F1** | insère le header 42 (plugin `42Paris/42header`) |
+| **F2** | formate le fichier avec `c_formatter_42`, puis relance la Norminette |
+| **F3** | Norminette sur le fichier courant, erreurs listées en bas |
+| **Espace n** | Norminette sur tous les `.c` et `.h` du projet |
+| **F5 / F9** | débogage avec DAP et LLDB / point d'arrêt |
+
+La Norminette tourne aussi **automatiquement à chaque ouverture et sauvegarde** d'un `.c` ou `.h`. Les erreurs s'affichent directement dans le code, comme celles du compilateur. Le reste : **clangd** pour l'autocomplétion et la navigation (`gd`, `gr`, `K`), **Telescope** pour chercher, **Neo-tree** pour l'arborescence.
+
+Le header lit ton login dans deux variables d'environnement, à définir dans la config de ton shell :
+
+```fish title="~/.config/fish/config.fish"
+set -gx USER42 ton_login
+set -gx MAIL42 ton_login@student.42.fr
+```
+
+En bash ou zsh, c'est `export USER42="ton_login"` dans `~/.bashrc` ou `~/.zshrc`.
+
+### Les outils C
+
+Installés par pacman ou pip :
+
+- **compilation** : `base-devel` (gcc, make), `llvm`, `lld`, `cmake`, `meson`, `ninja`, `ccache`, et `bear` pour générer le `compile_commands.json` que clangd utilise ;
+- **débogage** : `lldb`, `valgrind`, `strace`, `ltrace` (voir le [guide de débogage](/debogage/)) ;
+- **qualité** : `norminette` et `c_formatter_42` (via pip/pipx), `cppcheck`, `shellcheck` pour les scripts ;
+- **tests** : `hyperfine` pour mesurer les performances, `watchexec -e c make` pour recompiler à chaque sauvegarde.
+
+### Une session Zellij pour chaque projet
+
+Une disposition Zellij `42` ouvre trois onglets : Neovim, deux terminaux superposés pour compiler et tester, et un terminal pour Git.
+
+```kdl title="~/.config/zellij/layouts/42.kdl"
+layout {
+    tab name="code" focus=true {
+        pane command="nvim"
+    }
+    tab name="run" {
+        pane split_direction="horizontal" {
+            pane
+            pane
+        }
+    }
+    tab name="git" {
+        pane
+    }
+}
+```
+
+```sh
+cd ~/42/ft_printf
+zellij --session ft_printf --new-session-with-layout 42   # première fois
+zellij attach ft_printf                                   # les fois suivantes
+```
+
+### Git et IDE
+
+- **Git** : lazygit (`lg`), delta, difftastic, GitFourchette en graphique, `github-cli`, `gitleaks`. Détails dans [Git au quotidien](/linux/git-quotidien/#mes-outils-autour-de-git).
+- **CLion** quand j'ai besoin d'un vrai débogueur graphique, **VS Code** avec `clangd`, `CodeLLDB` et CMake Tools.
+
+## Mes applications
+
+| Usage | Applications |
+| --- | --- |
+| Navigateur | Zen Browser |
+| Notes | Obsidian (les notes qui nourrissent ce site) |
+| Mots de passe | Proton Pass |
+| Discussion | Vesktop (client Discord) |
+| Fichiers | Nautilus (avec mes scripts : SHA-256, conversion WebP, ouvrir dans Neovim ou Lazygit…), Yazi, TermSCP |
+| Bureautique | LibreOffice, Okular et Zathura pour les PDF |
+| Image et vidéo | GIMP, Krita, Inkscape, Kdenlive, LosslessCut |
+| Musique | Tauon Music Box, Plexamp, Cava pour le visualiseur |
+| Synchronisation | Syncthing, rclone |
+| IA locale | Ollama avec Open WebUI |
+| Conteneurs | Docker, Podman, Lazydocker |
+| Jeux | Steam, Lutris, Heroic, MangoHud, Gamemode |
+
+## Mes dotfiles avec GNU Stow
+
+Le dépôt contient un dossier par application. Chacun reproduit l'arborescence de mon home. **GNU Stow** crée ensuite des liens symboliques depuis `~` vers le dépôt :
+
+<FileTree>
+
+- dotfiles/
+  - kitty/
+    - .config/
+      - kitty/
+        - **kitty.conf** → lié en `~/.config/kitty/kitty.conf`
+  - starship/
+  - nvim/
+  - git/
+  - niri/
+  - packages/ listes pacman, AUR, extensions
+  - scripts/ installation et déploiement
+
+</FileTree>
+
+Modifier `~/.config/kitty/kitty.conf` revient donc à modifier le fichier du dépôt. Un `git diff` montre ce qui a changé et un `git commit` le sauvegarde.
+
+```sh
+cd ~/dotfiles
+stow --target="$HOME" --simulate --restow kitty   # prévisualiser
+stow --target="$HOME" --restow kitty              # appliquer
+stow --target="$HOME" --delete kitty              # retirer les liens
+```
+
+:::tip[Le même principe marche à 42]
+Pas besoin de Stow ni d'Arch pour en profiter : un dépôt avec la config de ton shell, ton `.vimrc` et ta config Git, cloné dans ton home, et tu retrouves ton environnement sur n'importe quel poste de l'école.
+:::
+
+### Réinstaller la machine
+
+Sur une Arch fraîchement installée, avec un utilisateur qui a `sudo` :
+
+<Steps>
+
+1. Installer le minimum et cloner le dépôt :
+
+   ```sh
+   sudo pacman -Syu --needed git base-devel stow
+   git clone https://github.com/eldayia/dotfiles.git ~/dotfiles
+   cd ~/dotfiles
+   ```
+
+2. Relire et adapter `packages/pacman.txt`, `packages/aur.txt`, le nom et l'adresse dans `git/.config/git/config`, et la configuration des écrans dans `niri/.config/niri/dms/outputs.kdl`.
+
+3. Installer les paquets et les services système :
+
+   ```sh
+   bash scripts/install-system.sh
+   ```
+
+4. Déployer les liens (avec une simulation complète avant) :
+
+   ```sh
+   bash scripts/stow-configs.sh
+   ```
+
+5. Initialiser la session (plugins Neovim, extensions des IDE, DMS, services utilisateur) :
+
+   ```sh
+   bash scripts/setup-user.sh
+   ```
+
+6. Se déconnecter, se reconnecter, tester Niri avec `niri validate` puis `niri-session -l`, et seulement ensuite activer l'écran de connexion avec `bash scripts/setup-greeter.sh`.
+
+</Steps>
+
+:::caution[À ne pas copier tel quel]
+Ma liste de paquets correspond à **ma** machine : processeur et GPU Intel, Steam et bibliothèques 32 bits, quelques paquets venant de dépôts supplémentaires. Relis-la avant de lancer l'installation. Et ne versionne jamais tes clés SSH, profils VPN ou mots de passe : relis `git diff --cached` avant chaque commit.
+:::
+
+Pour régénérer la liste des paquets depuis la machine :
+
+```sh
+pacman -Qqen | LC_ALL=C sort -u > packages/pacman.txt   # dépôts officiels
+pacman -Qqem | LC_ALL=C sort -u > packages/aur.txt      # AUR et paquets locaux
+```
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard title="Guide de survie du shell" href="/linux/survie-shell/" description="Les bases du terminal avant de personnaliser quoi que ce soit." />
+  <LinkCard title="Wiki Arch" href="https://wiki.archlinux.org/title/Main_page_(Fran%C3%A7ais)" description="La meilleure documentation Linux, même hors d'Arch." />
+  <LinkCard title="GNU Stow" href="https://www.gnu.org/software/stow/manual/stow.html" description="Le manuel de Stow." />
+  <LinkCard title="Catppuccin" href="https://catppuccin.com/ports" description="Le thème, décliné pour des centaines d'applications." />
+</CardGrid>
