@@ -56,7 +56,19 @@ Sans rien faire d'autre, GDB dit déjà l'essentiel : le crash a lieu dans `ft_s
 #2  0x000055555555527a in main (argc=3, argv=0x7fffffffd7d8) at main.c:43
 ```
 
-Chaque ligne est une *frame* : `dup_upper` a reçu `NULL` aussi, donc le problème vient de `main`, ligne 43.
+Chaque ligne est une *frame* : l'espace de travail d'une fonction en cours (ses paramètres et ses variables locales). Les fonctions s'empilent à chaque appel, et la backtrace se lit **de haut en bas, de la plus récente à la plus ancienne** :
+
+```txt
+           ┌────────────────────────────────┐
+ #0        │ ft_strlen   s = NULL           │  ← on est ici : le crash
+           ├────────────────────────────────┤
+ #1        │ dup_upper   s = NULL           │  ← a appelé ft_strlen (ligne 19)
+           ├────────────────────────────────┤
+ #2        │ main        argc = 3, i = 3    │  ← a appelé dup_upper (ligne 43)
+           └────────────────────────────────┘
+```
+
+On remonte la pile jusqu'à trouver **qui a fabriqué** la mauvaise valeur. `dup_upper` a reçu `NULL` aussi, donc le problème vient de `main`, ligne 43.
 
 ### Se déplacer dans la pile
 
@@ -142,6 +154,19 @@ Dans une boucle de 1000 tours, on veut s'arrêter seulement au tour qui pose pro
 | `until 31` | `u 31` | Continue jusqu'à la ligne 31 (pratique pour sortir d'une boucle) |
 | `advance dup_upper` | | Continue jusqu'à une fonction ou une ligne |
 | `list` | `l` | Affiche le code autour de la position actuelle |
+
+La différence entre `next`, `step` et `finish`, arrêté sur la ligne 19 de `dup_upper` :
+
+```txt
+19   out = malloc(ft_strlen(s));     ◀ on est ici
+
+next    → exécute toute la ligne 19 (ft_strlen compris) et s'arrête ligne 20
+step    → entre dans ft_strlen et s'arrête sur sa première ligne (ligne 8)
+finish  → (une fois dans ft_strlen) termine ft_strlen, affiche « Value returned is 5 »
+          et revient ligne 19, dans dup_upper
+```
+
+En pratique : `next` pour survoler le code qu'on pense juste, `step` pour descendre dans une fonction suspecte, `finish` pour en ressortir.
 
 ```txt
 (gdb) next

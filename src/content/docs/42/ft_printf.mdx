@@ -60,6 +60,20 @@ J'ai commencé en m'appuyant sur ma Libft (`ft_putnbr_fd`, `ft_putstr_fd`…), p
 
 L'algorithme tient en une passe : on lit la chaîne de format de gauche à droite. Un caractère normal est écrit tel quel ; un `%` déclenche la lecture du caractère suivant, qui choisit la fonction à appeler. Aucune allocation, aucune structure : chaque conversion est écrite dès qu'elle est lue.
 
+Par exemple, pour `ft_printf("Age: %d!\n", 42)` :
+
+```txt
+format :   A   g   e   :   ␣   %   d   !   \n
+           │   │   │   │   │   └─┬─┘   │   │
+           ▼   ▼   ▼   ▼   ▼     ▼     ▼   ▼
+écrit :    A   g   e   :   ␣    "42"   !   \n
+           1 + 1 + 1 + 1 + 1  +  2  +  1 + 1   = 9  ← valeur de retour
+```
+
+- Un caractère normal : on l'écrit, `count += 1`.
+- `%` : on regarde le caractère d'après (`d`), on lit l'argument suivant (`42`), on l'écrit, `count += 2`.
+- Fin de la chaîne (`'\0'`) : on renvoie `count`.
+
 ## Les fonctions variadiques
 
 Une fonction **variadique** accepte un nombre variable d'arguments, signalé par `...` dans le prototype. C'est ce qui permet d'écrire `ft_printf("%d %s", 42, "abc")` comme `ft_printf("rien")`. Tout passe par quatre macros de `<stdarg.h>` :
@@ -71,6 +85,26 @@ Une fonction **variadique** accepte un nombre variable d'arguments, signalé par
 | `va_arg(args, type)` | Renvoie l'argument suivant, **interprété comme `type`**, et avance le curseur |
 | `va_end(args);` | Libère le curseur — obligatoire avant de quitter la fonction |
 | `va_copy(dst, src);` | Duplique un curseur (inutile ici, mais à connaître) |
+
+Le plus simple est d'imaginer les arguments **alignés les uns derrière les autres**, avec un curseur qui avance d'un argument à chaque `va_arg`. Pour `ft_printf("%s a %d ans", "Léa", 20)` :
+
+```txt
+                       ┌────────────────┬───────┬───────┐
+ arguments reçus :     │ format         │ "Léa" │  20   │
+                       └────────────────┴───────┴───────┘
+ va_start(args, format)                 ▲
+                                        args
+ va_arg(args, char *)  → "Léa"                  ▲
+                                                args
+ va_arg(args, int)     → 20                             ▲
+                                                        args
+```
+
+Le curseur ne sait **rien** de ce qu'il pointe : c'est le `type` donné à `va_arg` qui dit combien d'octets lire et comment les interpréter. D'où l'importance de faire correspondre chaque `%` avec le bon type.
+
+:::note[Un modèle mental]
+En réalité, sur x86-64, les premiers arguments passent par des registres et non par une zone contiguë : `va_list` cache ce détail. Le schéma « curseur qui avance » reste la bonne façon de raisonner.
+:::
 
 <Steps>
 
@@ -181,6 +215,18 @@ Dans ces cas, `ft_printf` doit renvoyer -1, pas le nombre de caractères qu'elle
    	return (++count);
    ```
 
+   Exemple avec `ft_printhex(42)` (42 = `0x2a`) : la récursion descend d'abord jusqu'au chiffre le plus à gauche, puis les `write` se font **en remontant**, ce qui remet les chiffres dans le bon ordre.
+
+   ```txt
+   ft_printhex(42)            42 >= 16 → appel sur 42 / 16 = 2
+   └─ ft_printhex(2)          2 < 16 → pas d'appel
+      └─ write '2'            (2 % 16 = 2)   → renvoie 1
+   write 'a'                  (42 % 16 = 10) → renvoie 2
+
+   Si write '2' échoue : ft_printhex(2) renvoie -1,
+   donc count == -1 dans ft_printhex(42), qui renvoie -1 à son tour.
+   ```
+
 3. **Vérifier aussi les écritures « annexes ».** Les préfixes et les textes spéciaux passent eux aussi par `write` : le `(null)` de `%s`, le `0x` et le `(nil)` de `%p`, le `-` des négatifs. Ce sont ceux que j'avais oubliés au début.
 
    ```c title="ft_printstr.c (extrait)" {3-4}
@@ -215,6 +261,20 @@ printf sans buffer -> -1 (errno: No space left on device)
 ```
 
 La raison : `printf` ne fait pas un `write` par caractère. Il remplit un **buffer** en mémoire et ne l'écrit qu'à la fin (ou quand il est plein). Au moment où il renvoie 9, rien n'a encore été envoyé : l'erreur se produira plus tard, à la vidange du buffer, et `printf` ne pourra plus la signaler. Avec le buffer désactivé (`setvbuf(stdout, NULL, _IONBF, 0)`), `printf` se comporte exactement comme mon `ft_printf`.
+
+```txt
+printf (avec buffer)
+  printf("Hello %d\n", 42)
+     │ copie "Hello 42\n" dans un buffer en mémoire  → renvoie 9 (rien n'est encore écrit)
+     ▼
+  plus tard (fin du programme, '\n' sur un terminal…)
+     write(1, buffer, 9)  → échoue… mais printf a déjà renvoyé 9
+
+ft_printf (sans buffer)
+  ft_printf("Hello %d\n", 42)
+     write 'H' → write 'e' → … → chaque write est testé tout de suite
+     le premier qui échoue → ft_printf renvoie -1
+```
 
 Comme le sujet interdit le buffer, `ft_printf` écrit directement : il **voit** chaque échec et peut renvoyer -1 tout de suite.
 

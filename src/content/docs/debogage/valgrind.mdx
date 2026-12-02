@@ -118,6 +118,14 @@ WORLD
 Ici, trois problèmes :
 
 - **Invalid write** ligne 31 : `out[i] = '\0'` écrit 1 octet après les 5 alloués → le `+ 1` manque dans le `malloc` (bug n°2).
+
+  ```txt
+           bloc de 5 octets alloué ligne 19
+    ┌─────┬─────┬─────┬─────┬─────┐
+    │ 'H' │ 'E' │ 'L' │ 'L' │ 'O' │ \0   ← out[5] : « 0 bytes after a block of size 5 »
+    └─────┴─────┴─────┴─────┴─────┘  ▲
+     out[0]                  out[4]   juste après la fin du bloc : hors de ta mémoire
+  ```
 - **Invalid read** dans `strlen`, appelé par `puts`, appelé par `printf` ligne 44 : conséquence du même bug. `printf` lit la chaîne jusqu'au `'\0'`… qui est hors du bloc.
 - **10 bytes definitely lost** : les deux chaînes renvoyées par `dup_upper` ne sont jamais libérées (bug n°3).
 
@@ -254,6 +262,20 @@ Sur le programme d'origine (bug n°1 non corrigé), Valgrind affiche les mêmes 
 | **indirectly lost** | Le bloc n'est accessible que via un bloc lui-même perdu | Se corrige avec le *definitely lost* parent |
 | **possibly lost** | Seul un pointeur vers le **milieu** du bloc existe encore | Oui, presque toujours |
 | **still reachable** | Un pointeur existe encore à la fin, mais rien n'a été libéré | Oui à 42 : tout `malloc` doit avoir son `free` |
+
+La question que se pose Valgrind à la fin du programme : « est-ce qu'on peut encore **atteindre** ce bloc en partant des variables du programme ? »
+
+```txt
+variables (stack, globales)     heap
+──────────────────────────────────────────────────────────────────────
+g ────────────────────────────▶ [  bloc A  ]    still reachable : encore pointé, jamais libéré
+
+(plus aucun pointeur)           [  bloc B  ] ──▶ [  bloc C  ]
+                                definitely lost   indirectly lost : seul B le connaissait
+
+                                [  bloc D  ]
+p ──────────────────────────────────▲           possibly lost : p pointe au milieu du bloc
+```
 
 Exemple avec une liste de deux nœuds dont on perd la tête :
 

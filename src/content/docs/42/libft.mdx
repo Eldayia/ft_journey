@@ -72,6 +72,20 @@ Autour d'une structure `t_list` imposée dans `libft.h` :
 
 Tout à la racine, c'est exigé par le sujet. Le Makefile expose `NAME`, `all`, `clean`, `fclean`, `re`, et ne doit pas relinker : un second `make` ne fait rien.
 
+« Ne pas relinker », concrètement : `make` compare les **dates de modification** des fichiers. Il ne refait une étape que si une source est plus récente que ce qu'elle produit.
+
+```txt
+ft_strlen.c ──cc -c──▶ ft_strlen.o ─┐
+ft_split.c  ──cc -c──▶ ft_split.o  ─┼──ar rcs──▶ libft.a
+   …                       …       ─┘
+
+1er make         : tout est compilé, puis libft.a est créée
+2e make          : libft.a est plus récente que tous les .o → « Nothing to be done »
+touch ft_split.c : seul ft_split.o est recompilé, puis libft.a est mise à jour
+```
+
+Si la règle `$(NAME)` ne crée pas un fichier portant exactement ce nom, ou si elle dépend d'une cible qui n'est pas un fichier (une cible `.PHONY` comme `all` ou `clean`), `make` la croit toujours périmée et refait `ar` à chaque fois : c'est ça, relinker.
+
 Mon déroulé :
 
 <Steps>
@@ -88,7 +102,19 @@ Mon déroulé :
 
 **`ft_itoa`.** Ma bête noire du projet. L'idée qui a tout débloqué : écrire le nombre à l'envers dans la chaîne, puis inverser le tableau. L'inversion et le signe négatif sont les deux endroits où j'ai passé le plus de temps.
 
-**`ft_lstmap` et les `lst_`.** C'est là que les doubles pointeurs deviennent concrets : on manipule la liste via son adresse, et une allocation qui rate doit nettoyer proprement ce qui existe déjà.
+Pourquoi à l'envers ? Parce que `% 10` donne le **dernier** chiffre d'un nombre, et `/ 10` le retire. On récupère donc naturellement les chiffres de droite à gauche :
+
+```txt
+n = 123      n % 10 = 3   →  "3"      n / 10 = 12
+n = 12       n % 10 = 2   →  "32"     n / 10 = 1
+n = 1        n % 10 = 1   →  "321"    n / 10 = 0  → stop
+
+inversion :  "321"  →  "123"
+```
+
+Le cas qui piège est `INT_MIN` (`-2147483648`) : son opposé `2147483648` ne tient pas dans un `int`, donc `n = -n` déborde. Il faut le traiter à part, ou travailler dans un type plus grand (`long`).
+
+**`ft_lstmap` et les `lst_`.** C'est là que les doubles pointeurs deviennent concrets : on manipule la liste via son adresse, et une allocation qui rate doit nettoyer proprement ce qui existe déjà. Tout est expliqué avec des schémas sur la page [Listes chaînées](/c/listes-chainees/).
 
 ```c title="ft_lstmap.c (extrait)"
 		content = f(lst->content);
