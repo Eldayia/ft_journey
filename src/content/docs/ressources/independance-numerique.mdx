@@ -1,0 +1,242 @@
+---
+title: Mon kit d'indépendance numérique
+description: Les outils que j'utilise pour dépendre moins des GAFAM et garder
+  une bonne hygiène numérique, et un guide pour que d'autres étudiants s'y
+  mettent à leur tour.
+sidebar:
+  order: 2
+  label: Indépendance numérique
+ft_sources: []
+---
+
+import { Card, CardGrid, Steps } from '@astrojs/starlight/components';
+
+Je ne cherche pas à vivre sans aucun service des grandes plateformes, ce serait irréaliste. Je veux plutôt **choisir** à qui je confie mes données, garder le contrôle de mes fichiers et pouvoir changer d'outil sans tout perdre. Cette page liste ce que j'utilise au quotidien et pourquoi, puis donne quelques pistes pour commencer si le sujet t'intéresse.
+
+## Pourquoi s'en soucier ?
+
+<CardGrid>
+  <Card title="Tes données ont de la valeur" icon="information">
+    Quand un service est gratuit, il se finance souvent avec ton profil : ce que tu cherches, lis, écris et où tu vas.
+  </Card>
+  <Card title="Ne pas être captif" icon="setting">
+    Un service peut changer ses prix, ses conditions ou fermer. Des formats ouverts et des outils remplaçables te permettent de partir.
+  </Card>
+  <Card title="Moins de surface d'attaque" icon="warning">
+    Moins de comptes, des mots de passe uniques et des adresses mail jetables : une fuite fait beaucoup moins de dégâts.
+  </Card>
+  <Card title="Ça s'apprend petit à petit" icon="rocket">
+    Pas besoin de tout changer d'un coup. Un outil à la fois suffit, et on garde ce qui marche.
+  </Card>
+</CardGrid>
+
+## Mon kit en un coup d'œil
+
+| Catégorie | Ce que j'utilise | À la place de |
+| --- | --- | --- |
+| Système | [Arch Linux](https://archlinux.org) avec [Niri](https://github.com/YaLTeR/niri) + [DMS](https://duxlabs.dev/) (laptop) et [Hyprland](https://hypr.land) + [Noctalia](https://github.com/noctalia-dev/noctalia-shell) (desktop) | Windows, macOS |
+| Navigateur | [Zen Browser](https://zen-browser.app) (PC), [Firefox](https://www.mozilla.org/firefox/) (mobile) | Chrome, Edge, Safari |
+| Recherche | [DuckDuckGo](https://duckduckgo.com) | Google Search, Bing |
+| Mail | [Proton Mail](https://proton.me/mail) | Gmail, Outlook |
+| Messagerie | [Matrix](https://matrix.org), [Telegram](https://telegram.org), [Goguma](https://codeberg.org/emersion/goguma) (IRC) | WhatsApp, Messenger |
+| Réseau social | [Bluesky](https://bsky.app) | X / Twitter, Threads |
+| Notes | [Obsidian](https://obsidian.md), l'appli native Notes de ma [Boox Note Air 6C](https://euroshop.boox.com/pages/noteair6c) | Google Keep, Notion, OneNote |
+| Lecture | Tablette [Boox Note Air 6C](https://euroshop.boox.com/pages/noteair6c) avec l'app [Kobo](https://www.kobo.com) et [KOReader](https://koreader.rocks) + [Calibre](https://calibre-ebook.com), [Readwise](https://readwise.io) (flux RSS, articles, export) | Kindle, Feedly, Pocket |
+| Concentration / organisation | [Brain.fm](https://www.brain.fm), [Goblin Tools](https://goblin.tools) | Playlists YouTube « focus », to-do lists génériques |
+| Médias | [Plex](https://www.plex.tv) (et [Jellyfin](https://jellyfin.org) en alternative libre) | Netflix, Google Photos / Drive pour les vidéos |
+| Mots de passe | [Proton Pass](https://proton.me/pass) | Le gestionnaire de Chrome ou d'iCloud |
+| Code | [Forgejo](https://forgejo.org), [GitHub](https://github.com) | GitHub seul |
+| Apps mobiles | [F-Droid](https://f-droid.org), [Obtainium](https://obtainium.imranr.dev) | Google Play Store |
+| Réseau | [Proton VPN](https://protonvpn.com), [WireGuard](https://www.wireguard.com), [Tailscale](https://tailscale.com), [Pi-hole](https://pi-hole.net) | Les DNS du FAI, les VPN « gratuits » |
+| Bureautique | [LibreOffice](https://www.libreoffice.org), [Nextcloud](https://nextcloud.com) | Microsoft 365, Google Docs / Drive |
+| Éditeurs / IDE | [Neovim](https://neovim.io), la suite [JetBrains](https://www.jetbrains.com) | VS Code |
+| IA | Modèles auto-hébergés, [Z.ai](https://z.ai), [Kimi](https://www.kimi.com), [OpenCode](https://opencode.ai), [Open WebUI](https://openwebui.com) | ChatGPT, Gemini, Copilot |
+
+## Le détail, catégorie par catégorie
+
+### Système : Arch Linux
+
+C'est la base. Un système libre où je choisis ce qui est installé, sans télémétrie imposée ni compte en ligne obligatoire. En plus, à 42 on vit dans le terminal, donc autant être à l'aise avec Linux chez soi.
+
+Sur Arch, pas d'environnement de bureau imposé : j'assemble le mien. J'utilise un **compositeur Wayland en tuiles** (les fenêtres se rangent toutes seules, tout se pilote au clavier) et un **shell** par-dessus pour la barre, les notifications, le lanceur et les widgets.
+
+<CardGrid>
+  <Card title="Laptop : Niri + DMS" icon="laptop">
+    **Niri** range les fenêtres en colonnes sur un ruban qui **défile** horizontalement : ouvrir une fenêtre ne réduit jamais les autres, ce qui est idéal sur un petit écran. [**DMS**](https://duxlabs.dev/) (DankMaterialShell) fournit la barre, le lanceur, les notifications et le centre de contrôle.
+  </Card>
+  <Card title="Desktop : Hyprland + Noctalia" icon="laptop">
+    **Hyprland** est un compositeur en tuiles dynamique, très configurable et riche en animations, qui profite bien d'un grand écran. **Noctalia** est le shell qui l'habille : barre, lanceur, notifications et panneaux de réglages.
+  </Card>
+</CardGrid>
+
+DMS et Noctalia sont tous les deux construits avec [Quickshell](https://quickshell.org) : ils remplacent un assemblage de petits outils (barre, notifications, lanceur…) par un seul shell cohérent.
+
+:::tip[Pas prêt pour Arch ?]
+Arch demande de mettre les mains dans la configuration. Pour débuter, une distribution plus simple (Fedora, Linux Mint, Debian…) apporte déjà l'essentiel : un système libre qui ne te piste pas.
+
+Si tu veux les avantages d'Arch sans l'installation manuelle, regarde [CachyOS](https://cachyos.org) : c'est un **Arch clé en main**, avec un installateur graphique, un environnement prêt à l'emploi et des paquets optimisés pour les processeurs récents, tout en gardant les dépôts Arch et l'AUR.
+:::
+
+:::note[Je recommande aussi : NixOS]
+[NixOS](https://nixos.org) décrit **tout le système dans des fichiers de configuration** : paquets, services, utilisateurs, dotfiles (avec Home Manager). Résultat :
+
+- la configuration est **reproductible** : on la versionne avec Git et on réinstalle une machine identique en une commande ;
+- chaque changement crée une nouvelle **génération**, et si une mise à jour casse quelque chose on revient à la précédente au démarrage ;
+- on peut tester un outil sans l'installer avec `nix shell`.
+
+La courbe d'apprentissage est raide (le langage Nix demande un temps d'adaptation), mais c'est un excellent choix si tu as plusieurs machines ou si tu aimes tout maîtriser.
+:::
+
+### Navigateur : Zen Browser et Firefox
+
+Sur PC j'utilise **Zen Browser**, un navigateur basé sur Firefox, centré sur les onglets verticaux et les espaces de travail. Sur mobile j'utilise **Firefox**. Les deux reposent sur le moteur Gecko de Mozilla, ce qui évite de tout mettre sur Chromium, le moteur de Google.
+
+### Recherche : DuckDuckGo
+
+Il ne lie pas mes recherches à un profil publicitaire. Pour ce qui reste difficile à trouver, les « bangs » (`!g`, `!w`, `!gh`…) envoient la recherche directement vers un autre site.
+
+### Mail : Proton Mail
+
+Mail chiffré, hébergé en Suisse, financé par l'abonnement plutôt que par la publicité. C'est aussi lui qui me sert pour les **alias** (voir [Hygiène numérique](#hygiène-numérique--mes-habitudes)).
+
+### Messagerie : Matrix et Telegram
+
+- **Matrix** est un protocole ouvert et décentralisé : n'importe qui peut héberger un serveur, et les salons privés sont chiffrés de bout en bout.
+- **Telegram**, c'est surtout pour les groupes et les gens qui y sont déjà.
+
+:::caution[Telegram n'est pas chiffré par défaut]
+Sur Telegram, seuls les « chats secrets » sont chiffrés de bout en bout ; les conversations normales et les groupes sont stockés sur leurs serveurs. Je l'utilise par praticité, pas pour la confidentialité.
+:::
+
+- **Goguma** est un client **IRC** libre pour mobile. IRC est un vieux protocole ouvert, encore très utilisé par les communautés open source (Libera.Chat, par exemple).
+
+### Réseau social : Bluesky
+
+**Bluesky** repose sur l'AT Protocol, un protocole ouvert : ton identité peut être liée à ton propre nom de domaine et tes données peuvent être déplacées vers un autre serveur. Le fil n'est pas imposé par un seul algorithme : on choisit ses fils d'actualité.
+
+### Lecture : tablette Boox, Kobo, KOReader et Readwise
+
+Je lis sur ma **tablette [Boox Note Air 6C](https://euroshop.boox.com/pages/noteair6c)** (écran e-ink couleur sous Android), qui me sert aussi à prendre mes notes au stylet. Je l'ai choisie plutôt qu'une Kindle ou une tablette classique pour son **autonomie** (l'e-ink ne consomme presque rien) et parce qu'elle n'est pas enfermée dans l'écosystème d'un seul vendeur. Comme elle accepte n'importe quelle application Android, je ne suis enfermé dans aucune boutique :
+
+- **L'application Kobo plutôt que Kindle** pour acheter des livres : Kobo vend des livres au format **EPUB**, le format ouvert des livres numériques, sans dépendre de l'écosystème Amazon.
+- **[KOReader](https://koreader.rocks)**, une liseuse libre et très configurable (EPUB, PDF, CBZ…), **branchée sur ma bibliothèque [Calibre](https://calibre-ebook.com)**. Calibre range, convertit et gère tous mes livres sur mon ordinateur, et KOReader va les chercher directement dedans. Ma bibliothèque m'appartient et ne dépend d'aucun compte en ligne.
+- **Readwise** est mon lieu de lecture en ligne :
+  - **flux RSS** : je m'abonne directement aux blogs et sites qui m'intéressent, et je lis tout dans l'ordre chronologique, sans algorithme qui choisit à ma place ;
+  - **articles enregistrés** : je mets de côté ce que je veux lire plus tard, en remplacement de Pocket ;
+  - **export** : mes surlignages et mes notes partent vers Obsidian en Markdown, donc ils restent dans mes fichiers même si je quitte le service.
+
+:::tip[Le RSS, l'outil oublié]
+Presque tous les blogs, sites d'actu, chaînes YouTube et dépôts GitHub publient un flux RSS. S'abonner par RSS, c'est suivre ce qu'on a choisi, sans passer par le fil d'un réseau social. Pour une alternative libre et auto-hébergeable, regarde [FreshRSS](https://freshrss.org) ou [Miniflux](https://miniflux.app).
+:::
+
+### Concentration et organisation : Brain.fm et Goblin Tools
+
+- **Brain.fm** propose de la musique conçue pour la concentration, sans publicité ni suggestions qui font dériver, contrairement aux playlists « focus » de YouTube.
+- **Goblin Tools** est une petite suite d'outils pensée au départ pour les personnes neuroatypiques. Le plus utile : *Magic ToDo*, qui découpe une tâche floue (« rendre le projet ») en petites étapes concrètes. Il est aussi pratique pour reformuler un message ou estimer le temps d'une tâche.
+
+### Notes : Obsidian et la Boox
+
+**Obsidian** stocke tout en fichiers Markdown, sur mon disque. Pas de format propriétaire : si l'appli disparaît demain, mes notes restent lisibles avec n'importe quel éditeur. Ce site est d'ailleurs généré à partir de mon vault Obsidian. Pour l'écriture manuscrite, j'utilise l'appli native **Notes** de ma [Boox Note Air 6C](https://euroshop.boox.com/pages/noteair6c).
+
+### Mots de passe : Proton Pass
+
+Un mot de passe unique et généré pour chaque site, stocké dans un coffre chiffré. Il s'intègre au reste de l'écosystème Proton, notamment pour créer des alias mail au moment de l'inscription.
+
+### Code : Forgejo et GitHub
+
+**Forgejo** est une forge logicielle libre que l'on peut auto-héberger : mes dépôts restent chez moi. Je garde **GitHub** par obligation et par praticité : c'est là que se trouvent la plupart des projets, des testeurs et des collaborations, et c'est ce que regardent les recruteurs.
+
+### Applications mobiles : F-Droid et Obtainium
+
+- **F-Droid** est un catalogue d'applications Android libres, compilées à partir de leur code source.
+- **Obtainium** installe et met à jour des applications directement depuis leurs pages de publication (GitHub, Forgejo, GitLab…), sans passer par le Play Store.
+
+### Médias : Plex, ou Jellyfin
+
+**Plex** me sert de serveur multimédia : mes films, séries et musiques sont stockés chez moi et accessibles depuis tous mes appareils, sans dépendre du catalogue d'une plateforme de streaming qui peut retirer un titre du jour au lendemain.
+
+:::tip[L'alternative libre : Jellyfin]
+Plex est pratique, mais propriétaire et demande un compte Plex en ligne. [Jellyfin](https://jellyfin.org) fait la même chose en **100 % libre**, sans compte externe ni télémétrie : tout reste sur ton serveur. C'est celui que je conseille si tu pars de zéro.
+:::
+
+### Réseau : Proton VPN, WireGuard, Tailscale et Pi-hole
+
+- **Proton VPN** sur les réseaux publics ou quand je ne veux pas que le réseau voie ce que je fais.
+- **WireGuard** est un protocole VPN moderne, rapide et simple (quelques milliers de lignes de code, intégré au noyau Linux). Je m'en sers pour monter mes propres tunnels vers mes machines.
+- **Tailscale** relie mes machines entre elles dans un réseau privé (basé sur WireGuard), pour accéder à mes services auto-hébergés sans ouvrir de ports sur Internet.
+- **Pi-hole** est un serveur DNS sur mon réseau qui bloque les domaines de pub et de traçage pour **tous** les appareils, même ceux où on ne peut pas installer de bloqueur.
+
+### Bureautique : LibreOffice et Nextcloud
+
+**LibreOffice** pour les documents, tableurs et présentations, au format ouvert ODF (et compatible avec les fichiers Office). **Nextcloud** remplace Google Drive : stockage, synchronisation, partage, agenda et contacts sur un serveur que je contrôle.
+
+### Éditeurs : Neovim et JetBrains
+
+**Neovim** dans le terminal, entièrement configurable et libre, idéal pour les projets C de 42. La suite **JetBrains** quand j'ai besoin d'un vrai IDE (débogueur intégré, refactoring). Elle n'est pas libre, mais elle ne dépend pas d'un GAFAM.
+
+### IA : modèles auto-hébergés et alternatives
+
+- **Modèles auto-hébergés** : rien ne sort de ma machine, c'est le choix le plus sûr pour la vie privée.
+- **Open WebUI** : une interface de chat pour utiliser ces modèles, comme ChatGPT mais chez moi.
+- **OpenCode** : un agent de code libre dans le terminal, qui peut se brancher sur différents fournisseurs de modèles, y compris locaux.
+- **Z.ai** et **Kimi** : des modèles hébergés quand il faut plus de puissance que ma machine n'en a.
+
+:::note
+Un modèle dans le cloud, même hors GAFAM, reste un service tiers qui reçoit tes requêtes. Je réserve le local à ce qui est sensible et je ne colle jamais de secrets (tokens, mots de passe, données perso) dans un service distant.
+:::
+
+## Hygiène numérique : mes habitudes
+
+Les outils ne font pas tout : ce sont surtout les habitudes qui protègent.
+
+### Une adresse mail par service
+
+Je ne donne jamais ma vraie adresse en m'inscrivant quelque part : je crée un **alias Proton** dédié (ex. `boutique.xyz@...`). Les mails arrivent dans ma boîte habituelle, mais :
+
+- si un site revend ou laisse fuiter l'adresse, je sais **qui** est responsable ;
+- je peux **désactiver** l'alias en un clic et le spam s'arrête ;
+- mon adresse principale reste inconnue des bases de données qui fuient.
+
+### Les autres bons réflexes
+
+- **Un mot de passe unique par compte**, généré par le gestionnaire. Jamais de réutilisation.
+- **La double authentification (2FA)** partout où c'est possible, de préférence avec une application ou une clé plutôt que par SMS.
+- **Faire le ménage** : supprimer les comptes qu'on n'utilise plus, c'est autant de données en moins qui peuvent fuiter.
+- **Regarder les permissions** des applications mobiles : une lampe torche n'a pas besoin de tes contacts.
+- **Garder ses fichiers dans des formats ouverts** (Markdown, ODF, PDF) pour ne dépendre d'aucun logiciel.
+
+## Par où commencer ?
+
+Si tu veux t'y mettre, voici un ordre qui demande peu d'efforts et rapporte beaucoup :
+
+<Steps>
+
+1. **Installe un gestionnaire de mots de passe** et change d'abord les mots de passe de tes comptes importants (mail, banque, intra 42, GitHub).
+
+2. **Active la 2FA** sur ces mêmes comptes.
+
+3. **Change de navigateur et de moteur de recherche** : Firefox (ou Zen) avec uBlock Origin, et DuckDuckGo par défaut. Ça prend cinq minutes.
+
+4. **Crée une adresse mail respectueuse de la vie privée** et commence à utiliser des alias pour les nouvelles inscriptions. Inutile de tout migrer d'un coup.
+
+5. **Sur Android, installe F-Droid** et regarde quelles applis tu peux remplacer.
+
+6. **Ensuite, auto-héberge** petit à petit : Pi-hole, Nextcloud, une forge… C'est aussi un excellent moyen d'apprendre l'administration système.
+
+</Steps>
+
+## Ce qui reste imparfait
+
+L'indépendance numérique, c'est un compromis, pas une pureté. Ce que je n'ai pas (encore) réglé :
+
+- **GitHub** appartient à Microsoft, mais l'écosystème y est, et c'est difficile de s'en passer en tant qu'étudiant.
+- **Telegram** n'est pas chiffré par défaut et son serveur n'est pas libre.
+- **JetBrains** est propriétaire, même s'il est indépendant des GAFAM.
+- **Tailscale** s'appuie sur un serveur de coordination propriétaire ; [Headscale](https://github.com/juanfont/headscale) en est une alternative libre et auto-hébergeable.
+- **Readwise, Brain.fm et Plex** sont des services propriétaires, même s'ils ne sont pas des GAFAM. Pour Plex, Jellyfin est la porte de sortie.
+- **Bluesky** est ouvert sur le papier, mais la quasi-totalité des utilisateurs passent encore par les serveurs de l'entreprise Bluesky.
+- **Les IA dans le cloud** restent des services tiers, quel que soit le fournisseur.
+
+:::tip
+L'objectif n'est pas d'être irréprochable, mais de **savoir** où vont tes données et de **choisir** en connaissance de cause.
+:::
