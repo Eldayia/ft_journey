@@ -77,6 +77,17 @@ Arch demande de mettre les mains dans la configuration. Pour débuter, une distr
 Si tu veux les avantages d'Arch sans l'installation manuelle, regarde [CachyOS](https://cachyos.org) : c'est un **Arch clé en main**, avec un installateur graphique, un environnement prêt à l'emploi et des paquets optimisés pour les processeurs récents, tout en gardant les dépôts Arch et l'AUR.
 :::
 
+:::caution[Pourquoi je n'utilise pas Omarchy]
+[Omarchy](https://omarchy.org) est une configuration d'Arch + Hyprland « prête à l'emploi » très médiatisée. Je ne la recommande pas :
+
+- **son créateur**, David Heinemeier Hansson (DHH), a pris publiquement des positions politiques, notamment sur l'immigration, que je trouve désastreuses et que je ne veux pas soutenir ;
+- **l'IA partout** : des outils et raccourcis vers des services d'IA sont intégrés d'office, alors que je préfère choisir moi-même ce qui tourne sur ma machine et où partent mes données ;
+- **la sécurité passe au second plan** : à mon avis, on installe une pile de logiciels et de configurations dont on ne maîtrise ni le contenu ni les choix de sécurité ;
+- **plein de bloatware** : elle arrive avec des applications et des raccourcis web vers des services que je n'ai pas demandés, un peu comme un Windows neuf. C'est l'inverse de la philosophie d'Arch, où **on n'installe que ce dont on a besoin** et où on comprend ce qu'on installe.
+
+Si tu veux un Hyprland ou un Niri tout beau sans tout configurer à la main, un shell comme DMS ou Noctalia sur un Arch (ou CachyOS) que tu as installé toi-même te laisse le contrôle.
+:::
+
 :::note[Je recommande aussi : NixOS]
 [NixOS](https://nixos.org) décrit **tout le système dans des fichiers de configuration** : paquets, services, utilisateurs, dotfiles (avec Home Manager). Résultat :
 
@@ -90,6 +101,21 @@ La courbe d'apprentissage est raide (le langage Nix demande un temps d'adaptatio
 ### Navigateur : Zen Browser et Firefox
 
 Sur PC j'utilise **Zen Browser**, un navigateur basé sur Firefox, centré sur les onglets verticaux et les espaces de travail. Sur mobile j'utilise **Firefox**. Les deux reposent sur le moteur Gecko de Mozilla, ce qui évite de tout mettre sur Chromium, le moteur de Google.
+
+Si tu cherches un navigateur, voici ce que je suggère :
+
+- **[Firefox](https://www.mozilla.org/firefox/)** : le choix le plus simple, disponible partout, avec des extensions comme [uBlock Origin](https://ublockorigin.com). Pense à désactiver la télémétrie dans les paramètres.
+- **[LibreWolf](https://librewolf.net)** : un Firefox déjà durci, sans télémétrie et avec uBlock Origin inclus. Idéal si tu ne veux pas passer du temps à le configurer.
+- **[Zen Browser](https://zen-browser.app)** : si tu veux une interface plus moderne, avec onglets verticaux et espaces de travail.
+
+:::caution[Pourquoi je n'utilise pas Brave]
+Brave est souvent conseillé pour la vie privée, mais je l'évite :
+
+- **son créateur**, Brendan Eich, a dû quitter la direction de Mozilla en 2014 après qu'on a révélé son don à la campagne contre le mariage homosexuel en Californie (Proposition 8). Ce n'est pas un projet que j'ai envie de soutenir ;
+- **la crypto partout** : le navigateur est construit autour de son jeton (BAT), de publicités « récompensées » et d'un portefeuille crypto intégré ;
+- **une confiance entamée** : en 2020, Brave a ajouté automatiquement des codes d'affiliation à certaines URL de sites de crypto, puis en 2023 il a installé son service VPN sur Windows sans le demander. Pour un navigateur qui se vend sur la vie privée, ce sont des signaux que je trouve mauvais ;
+- **c'est encore du Chromium**, donc ça renforce la domination du moteur de Google.
+:::
 
 ### Recherche : DuckDuckGo
 
