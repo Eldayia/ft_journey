@@ -1,0 +1,351 @@
+---
+title: Utiliser l'IA à 42 sans se saboter
+description: Configurer un assistant IA pour qu'il explique les notions au lieu
+  d'écrire le code à ta place, choisir un modèle respectueux de la vie privée
+  comme Lumo, et faire tourner un modèle en local selon ta machine.
+sidebar:
+  order: 3
+  label: L'IA à 42
+ft_sources: []
+---
+
+import { Card, CardGrid, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+
+L'IA peut être un excellent tuteur, disponible à 3 h du matin quand personne n'est au cluster. Elle peut aussi te faire valider un projet sans que tu aies rien appris, et tu le paies plus tard : à l'exam, en évaluation ou sur le projet suivant. Cette page explique comment je la **configure pour qu'elle m'accompagne au lieu de coder à ma place**, quels modèles choisir, et comment en faire tourner un **en local** selon ta machine.
+
+## Pourquoi le copier-coller est un piège à 42
+
+<CardGrid>
+  <Card title="Les exams se passent sans IA" icon="warning">
+    Pas d'internet, pas d'assistant : seulement toi, ton terminal et le sujet. Ce que tu n'as pas compris en projet, tu ne sauras pas le refaire en exam.
+  </Card>
+  <Card title="Les évaluations en peer-to-peer" icon="puzzle">
+    L'évaluateur peut te demander d'expliquer n'importe quelle ligne, ou de modifier ton code sur place. « C'est l'IA qui l'a écrit » ne passe pas.
+  </Card>
+  <Card title="Les projets s'empilent" icon="rocket">
+    Libft sert dans ft_printf, get_next_line, push_swap… Une base que tu ne maîtrises pas devient une dette qui grossit à chaque projet.
+  </Card>
+  <Card title="Le code généré se trompe" icon="information">
+    Fuites mémoire, cas limites oubliés, fonctions interdites, Norme ignorée : un modèle produit du code plausible, pas du code correct.
+  </Card>
+</CardGrid>
+
+:::caution[Lis la section IA du sujet]
+Les sujets récents de 42 contiennent un chapitre sur l'usage de l'IA, avec ce qui est toléré et ce qui ne l'est pas. Il fait foi : cette page donne des conseils de méthode, elle ne remplace pas les règles de ton campus. Le principe général reste le même partout : **tu dois pouvoir expliquer et refaire tout ce que tu rends.**
+:::
+
+## Les règles d'or
+
+1. **Jamais de code de projet généré puis collé.** Si une ligne de ton rendu vient d'une IA, tu dois pouvoir la réécrire de tête.
+2. **Cherche d'abord.** `man`, le sujet, tes notes, un pair au cluster. L'IA arrive après, pour débloquer, pas pour démarrer.
+3. **Demande des notions, pas des solutions.** « Comment fonctionne `static` dans une fonction ? » plutôt que « écris get_next_line ».
+4. **Vérifie tout.** Une explication se teste : écris un petit `main`, lance-le, passe-le dans [Valgrind](/debogage/valgrind/).
+5. **Reformule.** Après une explication, réexplique-la avec tes mots (dans tes notes, ou à l'IA en lui demandant de te corriger).
+
+## Configurer un assistant « mentor »
+
+Le plus efficace n'est pas de se retenir à chaque question, c'est de **donner des règles permanentes** à l'assistant. Presque tous les outils le permettent : un **projet** avec des instructions, des « instructions personnalisées », un *system prompt* ou un fichier de règles dans le dépôt.
+
+### Le prompt à copier
+
+```md title="instructions-mentor-42.md"
+Tu es un mentor pour un·e étudiant·e de l'école 42 (C, Unix, Norme 42).
+Ton rôle est de m'aider à COMPRENDRE, jamais de faire le travail à ma place.
+
+Règles strictes :
+- N'écris jamais de solution complète ni de fonction entière d'un projet 42,
+  même si je te le demande. Rappelle-moi plutôt cette règle.
+- Explique les notions (pointeurs, mémoire, fd, processus, signaux...) avec
+  des exemples courts et génériques, sans lien direct avec mon projet.
+- Quand je suis bloqué·e, procède par étapes : pose-moi d'abord des
+  questions, puis donne un indice, puis un indice plus précis.
+  Ne passe à l'étape suivante que si je le demande.
+- Quand je te montre mon code, ne le réécris pas : signale l'endroit qui
+  pose problème, explique pourquoi, et laisse-moi corriger.
+- Pour un bug, apprends-moi à le trouver : quelle commande GDB/LLDB,
+  quelle option Valgrind, quel printf placer, quel cas tester.
+- Renvoie vers les pages man et le sujet quand c'est pertinent.
+- Si tu n'es pas sûr de toi, dis-le.
+- Termine tes explications par une question courte pour vérifier
+  que j'ai compris.
+
+Contraintes 42 à garder en tête : Norme (25 lignes max par fonction,
+5 fonctions par fichier, pas de for, pas de déclaration + affectation),
+fonctions autorisées limitées par le sujet, aucune fuite mémoire tolérée.
+```
+
+:::tip
+Adapte la dernière section au projet en cours : colle la liste des **fonctions autorisées** du sujet. L'assistant arrêtera de te proposer des fonctions interdites.
+:::
+
+### Où le mettre selon l'outil
+
+<Tabs>
+  <TabItem label="Lumo / Claude / ChatGPT">
+    Crée un **projet** (par exemple « 42 – mentor ») et colle le prompt dans ses **instructions**. Toutes les conversations du projet hériteront des règles. Tu peux y ajouter le PDF du sujet comme fichier de référence.
+
+    Sans projet, utilise les **instructions personnalisées** du compte, mais elles s'appliqueront aussi à tes autres conversations.
+  </TabItem>
+  <TabItem label="Open WebUI">
+    **Espace de travail → Modèles → Créer** : choisis un modèle de base, colle le prompt dans **System Prompt**, donne-lui un nom comme `mentor-42`. Il apparaît ensuite dans la liste des modèles.
+  </TabItem>
+  <TabItem label="Ollama (Modelfile)">
+    Le prompt est intégré directement au modèle (voir [plus bas](#un-modèle-mentor-dans-ollama)).
+  </TabItem>
+  <TabItem label="Agents de code (OpenCode, Claude Code…)">
+    Un agent dans le terminal peut **modifier tes fichiers**, c'est le plus risqué. Mets le prompt dans un fichier de règles à la racine (`AGENTS.md` pour OpenCode, `CLAUDE.md` pour Claude Code) et **retire-lui le droit d'écrire** :
+
+    ```json title="opencode.json"
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "permission": {
+        "edit": "deny",
+        "bash": "ask"
+      }
+    }
+    ```
+
+    Dans Claude Code, reste en **mode plan** (`Shift+Tab`) : il lit et explique, sans rien modifier. N'oublie pas d'ajouter ces fichiers au `.gitignore` pour ne pas les rendre avec le projet.
+  </TabItem>
+</Tabs>
+
+## Bien poser ses questions
+
+La qualité de la réponse dépend de la question. Quelques formulations qui marchent bien :
+
+| Au lieu de… | Demande plutôt… |
+| --- | --- |
+| « Écris ft_split » | « Quelles sont les étapes pour découper une chaîne en tableau de mots ? Ne donne pas de code. » |
+| « Corrige mon code » | « Voici ma fonction et l'erreur Valgrind. Où chercher, et pourquoi ? » |
+| « C'est quoi un pointeur » | « Explique-moi la différence entre `char *s` et `char **s` avec un schéma de la mémoire. » |
+| « Fais-moi les tests » | « Quels cas limites devrais-je tester pour `ft_atoi` ? » |
+| « Explique ce code » (copié d'ailleurs) | « Je pense que cette ligne fait X. Est-ce que j'ai raison ? » |
+
+:::note[Le mode « canard en caoutchouc »]
+Explique ton raisonnement à l'IA comme à un pair, et demande-lui seulement de **relever les erreurs** dans ton explication. Souvent, tu trouves le bug en l'écrivant.
+:::
+
+## Quel modèle utiliser ?
+
+Tout ce que tu tapes dans un service en ligne part sur les serveurs de quelqu'un. Pour poser des questions sur le C, ce n'est pas grave ; pour ton code, tes notes ou des infos perso, ça vaut le coup de choisir.
+
+| Option | Vie privée | Puissance | Pour qui |
+| --- | --- | --- | --- |
+| [Lumo](https://lumo.proton.me) (Proton) | Bonne : pas de logs côté serveur, historique chiffré, pas d'entraînement sur tes conversations, modèles open source, hébergé en Europe | Correcte pour expliquer des notions | Le meilleur compromis pour démarrer, rien à installer |
+| [Le Chat](https://chat.mistral.ai) (Mistral) | Moyenne : entreprise européenne, désactive l'utilisation de tes données pour l'entraînement dans les réglages | Bonne | Alternative européenne |
+| Claude, ChatGPT, Gemini | Faible à moyenne selon les réglages | Très bonne | Si tu acceptes d'envoyer tes données à ces entreprises |
+| **Modèle local** (Ollama, LM Studio) | Maximale : rien ne sort de ta machine | Dépend de ton matériel | Si ta machine suit, et pour apprendre comment ça marche |
+
+:::tip[Un gros modèle n'est pas nécessaire]
+Pour **expliquer** des notions de C ou de Unix, un modèle moyen suffit largement. C'est pour générer beaucoup de code qu'on a besoin des plus gros modèles, et justement, ce n'est pas ce qu'on veut ici.
+:::
+
+Lumo fonctionne dans le navigateur et en application mobile, avec une version gratuite. Pour la mise en place d'un projet avec instructions, utilise le prompt [ci-dessus](#le-prompt-à-copier).
+
+## Faire tourner un modèle en local
+
+### Ce qu'il te faut
+
+Un modèle local se charge en **mémoire vidéo** (VRAM, sur une carte graphique) ou à défaut en **RAM**. C'est ce qui détermine la taille de modèle que tu peux utiliser.
+
+Vérifie ta machine :
+
+```sh
+free -h              # RAM disponible
+nvidia-smi           # carte NVIDIA : VRAM totale et utilisée
+rocm-smi             # carte AMD (si ROCm est installé)
+lspci | grep -i vga  # quelle carte graphique tu as
+```
+
+Sur Mac, **Menu Apple → À propos de ce Mac** : sur les puces Apple (M1 et suivantes), la mémoire est partagée entre CPU et GPU, ce qui en fait de très bonnes machines pour l'IA locale.
+
+:::note[La règle de calcul]
+Un modèle **quantifié en Q4** (le format par défaut d'Ollama) prend environ **0,6 Go par milliard de paramètres**, plus 1 à 2 Go pour le contexte. Un modèle 8B demande donc environ 6 Go, un 14B environ 10 Go.
+:::
+
+### Quel modèle pour quelle machine
+
+| Ta machine | Taille visée | Exemples (bibliothèque Ollama) | Ressenti |
+| --- | --- | --- | --- |
+| 8 Go de RAM, pas de GPU dédié | 1 à 4B | `qwen3:4b`, `gemma3:4b`, `llama3.2:3b` | Lent mais utilisable pour des questions simples |
+| 16 Go de RAM, ou GPU 6–8 Go | 7 à 9B | `qwen3:8b`, `qwen2.5-coder:7b`, `llama3.1:8b` | Bon tuteur pour le C au quotidien |
+| GPU 12–16 Go, ou Mac 16–24 Go | 12 à 20B | `gemma3:12b`, `qwen3:14b`, `gpt-oss:20b` | Confortable, bonnes explications |
+| GPU 24 Go et plus, ou Mac 32 Go et plus | 27 à 32B | `qwen3:32b`, `qwen3:30b` (MoE, rapide), `gemma3:27b` | Proche des modèles en ligne pour expliquer |
+
+:::caution[Les noms changent vite]
+De nouveaux modèles sortent tous les mois. Prends ce tableau comme un ordre de grandeur et regarde la [bibliothèque Ollama](https://ollama.com/library) : choisis une famille récente et la taille qui rentre dans ta mémoire.
+:::
+
+Sans carte graphique, tout tourne sur le processeur : ça marche, c'est juste plus lent. Un modèle de 3–4B reste agréable sur un portable récent.
+
+### Installer Ollama
+
+[Ollama](https://ollama.com) télécharge les modèles, les fait tourner et expose une API locale sur `http://localhost:11434`.
+
+<Steps>
+
+1. **Installe Ollama.**
+
+    <Tabs syncKey="os">
+      <TabItem label="Arch Linux">
+        Ollama est dans les dépôts officiels, en trois variantes selon ta carte graphique :
+
+        ```sh
+        sudo pacman -S ollama          # CPU uniquement
+        sudo pacman -S ollama-cuda     # GPU NVIDIA
+        sudo pacman -S ollama-rocm     # GPU AMD
+        sudo systemctl enable --now ollama
+        ```
+      </TabItem>
+      <TabItem label="Fedora">
+        Le plus fiable est le script officiel : il installe le binaire, crée le service systemd et détecte les pilotes NVIDIA ou AMD.
+
+        ```sh
+        # Lis le script avant de le lancer
+        curl -fsSL https://ollama.com/install.sh | sh
+        systemctl status ollama
+        ```
+
+        Les versions récentes de Fedora proposent aussi un paquet `ollama` (`sudo dnf install ollama`), qui peut avoir un peu de retard sur la version officielle.
+      </TabItem>
+      <TabItem label="Debian / Ubuntu">
+        Il n'y a pas de paquet `apt` officiel : utilise le script, qui crée le service systemd et détecte les pilotes NVIDIA ou AMD.
+
+        ```sh
+        sudo apt install curl
+        # Lis le script avant de le lancer
+        curl -fsSL https://ollama.com/install.sh | sh
+        systemctl status ollama
+        ```
+
+        Pour un GPU NVIDIA, installe d'abord le pilote propriétaire (`sudo ubuntu-drivers install` sur Ubuntu, paquet `nvidia-driver` sur Debian).
+      </TabItem>
+      <TabItem label="NixOS">
+        Ollama s'active comme un service dans ta configuration :
+
+        ```nix title="configuration.nix"
+        # À ajouter dans ta configuration existante ({ pkgs, ... }: { ... })
+        services.ollama = {
+          enable = true;
+          # Choisis la variante selon ta carte graphique :
+          package = pkgs.ollama-cuda;    # GPU NVIDIA
+          # package = pkgs.ollama-rocm;  # GPU AMD
+          # (supprime la ligne package pour le CPU uniquement)
+        };
+        ```
+
+        ```sh
+        sudo nixos-rebuild switch
+        ```
+
+        Pour un essai rapide sans toucher à ta config : `nix-shell -p ollama`, puis `ollama serve` dans un terminal.
+      </TabItem>
+      <TabItem label="macOS">
+        Télécharge l'application sur [ollama.com/download](https://ollama.com/download), ou :
+
+        ```sh
+        brew install ollama
+        brew services start ollama
+        ```
+      </TabItem>
+    </Tabs>
+
+2. **Télécharge et lance un modèle** adapté à ta machine :
+
+    ```sh
+    ollama run qwen3:8b
+    ```
+
+    Le premier lancement télécharge le modèle (plusieurs Go), puis tu peux discuter directement dans le terminal. `/bye` pour quitter.
+
+3. **Vérifie qu'il utilise bien ton GPU** :
+
+    ```sh
+    ollama ps    # la colonne PROCESSOR doit indiquer « 100% GPU »
+    ```
+
+    Si tu vois un partage CPU/GPU, le modèle est trop gros pour ta VRAM : prends une taille en dessous.
+
+</Steps>
+
+### Un modèle mentor dans Ollama
+
+Un **Modelfile** crée ton propre modèle à partir d'un modèle de base, avec le prompt mentor intégré :
+
+```txt title="Modelfile"
+FROM qwen3:8b
+
+PARAMETER temperature 0.3
+
+SYSTEM """
+Tu es un mentor pour un·e étudiant·e de l'école 42.
+N'écris jamais de solution complète d'un projet : explique les notions,
+pose des questions, donne des indices progressifs, et apprends-moi
+à déboguer avec GDB, LLDB et Valgrind.
+"""
+```
+
+```sh
+ollama create mentor-42 -f Modelfile
+ollama run mentor-42
+```
+
+Colle la version complète du prompt dans le bloc `SYSTEM`. Une température basse (0.3) donne des réponses plus précises et moins inventives.
+
+### Une interface de chat : Open WebUI
+
+Le terminal, c'est bien, mais [Open WebUI](https://openwebui.com) te donne une interface à la ChatGPT, avec historique, projets et envoi de fichiers, branchée sur Ollama.
+
+<Tabs>
+  <TabItem label="Docker">
+    ```sh
+    docker run -d -p 3000:8080 \
+      --add-host=host.docker.internal:host-gateway \
+      -v open-webui:/app/backend/data \
+      --name open-webui --restart always \
+      ghcr.io/open-webui/open-webui:main
+    ```
+  </TabItem>
+  <TabItem label="Sans Docker (uv)">
+    ```sh
+    uvx --python 3.11 open-webui@latest serve
+    ```
+  </TabItem>
+</Tabs>
+
+Ouvre ensuite `http://localhost:3000` (ou `:8080` sans Docker), crée le compte administrateur local, et tes modèles Ollama apparaissent automatiquement.
+
+:::tip[Plutôt une application graphique ?]
+[LM Studio](https://lmstudio.ai) fait tout en un : recherche de modèles, téléchargement, chat et estimation de ce qui rentre dans ta mémoire. Il n'est pas libre, mais il tourne entièrement en local et c'est le plus simple pour débuter.
+:::
+
+### Brancher un agent de code sur ton modèle local
+
+OpenCode peut utiliser Ollama comme fournisseur. Combiné avec les permissions [vues plus haut](#où-le-mettre-selon-loutil), tu obtiens un assistant qui lit ton code et l'explique, sans rien envoyer en ligne et sans rien modifier :
+
+```json title="opencode.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": { "baseURL": "http://localhost:11434/v1" },
+      "models": { "qwen3:8b": { "name": "Qwen3 8B" } }
+    }
+  },
+  "permission": { "edit": "deny", "bash": "ask" }
+}
+```
+
+:::note[Et sur les postes de 42 ?]
+Sur les machines du cluster, tu n'as ni `sudo` ni beaucoup d'espace disque, et elles sont partagées. Installe ton modèle local **sur ta machine perso**, et au cluster utilise plutôt Lumo dans le navigateur. Avec [Tailscale](/ressources/independance-numerique/), tu peux aussi accéder à l'Open WebUI de ton PC depuis n'importe où.
+:::
+
+## À retenir
+
+- L'IA est un **tuteur**, pas un auteur : tout ce que tu rends, tu dois pouvoir l'expliquer et le refaire sans elle.
+- **Configure-la une fois** avec des règles claires (projet, system prompt, Modelfile, fichier de règles) au lieu de lutter à chaque question.
+- Pour la vie privée : **Lumo** pour démarrer sans rien installer, un **modèle local** avec Ollama si ta machine le permet.
+- Choisis la taille du modèle selon ta **VRAM ou ta RAM** (environ 0,6 Go par milliard de paramètres en Q4).
+- Pour apprendre à trouver tes bugs toi-même, va voir le [guide de débogage](/debogage/) et les [testeurs pour les projets C](/ressources/testeurs-c/).
