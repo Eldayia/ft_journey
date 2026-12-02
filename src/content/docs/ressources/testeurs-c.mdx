@@ -1,0 +1,130 @@
+---
+title: Testeurs pour les projets C de 42
+description: "Les testeurs qui aident pour Libft, ft_printf et get_next_line :
+  Testeur des fous, ft_moulinette, libftTester, francinette, ce que chacun
+  vérifie et comment les lancer."
+sidebar:
+  order: 1
+  label: Testeurs C
+ft_sources: []
+---
+
+import { CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+Un testeur lance des centaines de cas sur ton code en quelques secondes : chaînes vides, `NULL`, `INT_MIN`, `malloc` qui échoue, `write` qui échoue… Ce sont exactement les cas qu'on oublie en écrivant ses propres tests, et ceux que la moulinette, elle, n'oublie pas. Voici ceux que j'utilise ou que je recommande.
+
+## En un coup d'œil
+
+| Testeur | Projets | Langage | Points forts |
+| --- | --- | --- | --- |
+| **Testeur des fous** | Libft, ft_printf, get_next_line | Bash / C | Menu interactif, Norme, Makefile, fichiers parasites, mode correction, examshell |
+| **ft_moulinette** | Libft, ft_printf | Python | En ligne de commande, prototypes et symboles, injection d'échecs de `malloc`, Valgrind, rapport JSON |
+| **libftTester** | Libft | C++ / Makefile | Le classique : une fonction à la fois, fuites mémoire |
+| **francinette** | Libft, ft_printf, get_next_line, minitalk, pipex | Python | Lance plusieurs testeurs d'un coup, Norme — archivé, plus maintenu |
+
+## Testeur des fous
+
+<LinkCard title="Testeur des fous (SplatchAFK)" href="https://github.com/SplatchAFK/testeur_des_fous" description="Un seul testeur pour Libft, ft_printf et get_next_line, avec un examshell, une banque d'exercices et un mode correction." />
+
+Un testeur tout-en-un, en français, qui fonctionne entièrement **aux flèches dans un menu**. Il ne contient aucune solution : il casse ton code et te montre où regarder. Il compile ton projet comme la moulinette (flags imposés compris).
+
+Ce qu'il vérifie :
+
+- **Libft** : les 43 fonctions, les prototypes comparés au sujet, les includes, les fuites et erreurs mémoire (ASan, UBSan, Valgrind en option), la Norme, le Makefile (règles, relink, flags), les fichiers en trop et les fonctions interdites ;
+- **ft_printf** : chaque conversion, la valeur de retour, `write` et `malloc` qui échouent, des tests aléatoires ;
+- **get_next_line** : plusieurs `BUFFER_SIZE`, l'entrée standard, les fd invalides, `read` et `malloc` qui échouent, les fuites.
+
+En plus : un **mode correction** pour tester le projet de la personne que tu évalues, un **examshell** pour s'entraîner aux exams, et une banque d'exercices.
+
+Il se clone **à côté** de tes projets, pas dedans :
+
+```txt
+ton_dossier/
+├── testeur_des_fous/
+├── libft/
+├── ft_printf/
+└── get_next_line/
+```
+
+```sh
+git clone https://github.com/SplatchAFK/testeur_des_fous.git
+bash testeur_des_fous/run.sh
+```
+
+Il faut seulement `bash`, `cc` et `make`, sans `sudo` ; `norminette` et `valgrind` sont utilisés s'ils sont installés. Dans les paramètres, « Installer la commande tdf » permet ensuite de le lancer avec `tdf` depuis n'importe quel dossier, et `tdf correction ../son_projet` ouvre directement le mode correction.
+
+## ft_moulinette
+
+<LinkCard title="ft_moulinette (Eldayia)" href="https://github.com/Eldayia/ft_moulinette" description="Moulinette locale en ligne de commande pour Libft 1.3 et Printf 1.1 : tests fonctionnels, prototypes, symboles, Makefile, Valgrind et Norminette." />
+
+Mon propre outil : une moulinette locale en Python, **sans dépendance**, pensée pour la ligne de commande. Elle compile le code C, exécute des tests fonctionnels, vérifie les prototypes et les symboles (`nm`), contrôle le Makefile, et peut lancer Valgrind et Norminette. Elle injecte aussi des **échecs de `malloc`** pour vérifier que chaque allocation est protégée.
+
+<Steps>
+
+1. **Installer** (depuis le dossier du dépôt, sans `sudo`) :
+
+   ```sh
+   git clone https://github.com/Eldayia/ft_moulinette.git
+   cd ft_moulinette
+   sh install.sh
+   ```
+
+   Ouvre ensuite un nouveau terminal (ou lance la commande `source` affichée) pour avoir la commande `moulinette`.
+
+2. **Tester un projet** :
+
+   ```sh
+   moulinette /chemin/vers/libft
+   moulinette /chemin/vers/ft_printf --project printf
+   ```
+
+3. **Tester un seul fichier** pendant que tu codes :
+
+   ```sh
+   moulinette /chemin/vers/libft/ft_strlen.c
+   ```
+
+</Steps>
+
+| Je veux… | Commande |
+| --- | --- |
+| Tester le dossier courant | `moulinette` |
+| Voir les détails | `moulinette . --verbose` |
+| Reproduire un cas aléatoire | `moulinette . --seed 123` |
+| Désactiver Valgrind ou la Norme | `moulinette . --no-memory --no-norm` |
+| Exporter un rapport | `moulinette . --json > rapport.json` |
+
+Prérequis : Linux, Python 3.10+, `cc`, `make`, `ar`, `nm` ; Valgrind et Norminette en option.
+
+## Les classiques
+
+<CardGrid>
+<LinkCard title="libftTester (Tripouille)" href="https://github.com/Tripouille/libftTester" description="Teste chaque fonction de Libft et vérifie les fuites mémoire." />
+<LinkCard title="printfTester (Tripouille)" href="https://github.com/Tripouille/printfTester" description="Le pendant de libftTester pour ft_printf." />
+<LinkCard title="gnlTester (Tripouille)" href="https://github.com/Tripouille/gnlTester" description="Le pendant de libftTester pour get_next_line." />
+<LinkCard title="francinette" href="https://github.com/xicodomingues/francinette" description="Lance plusieurs testeurs d'un coup et vérifie la Norme. Très utilisé à 42, mais archivé : il n'est plus mis à jour." />
+</CardGrid>
+
+## Bien utiliser un testeur
+
+<Steps>
+
+1. **D'abord tes propres tests.** Un testeur dit *que* ça échoue, rarement *pourquoi*. Un petit `main` sur la fonction qui coince reste le meilleur moyen de comprendre.
+
+2. **Un échec à la fois.** Corrige le premier cas rouge, relance, puis passe au suivant : une seule erreur provoque souvent plusieurs échecs.
+
+3. **Comprendre avant de corriger.** Reproduis le cas dans un `main`, puis passe-le dans [GDB](/debogage/gdb/) ou [Valgrind](/debogage/valgrind/).
+
+4. **Plusieurs testeurs valent mieux qu'un.** Ils ne testent pas les mêmes cas : un testeur tout vert n'en garantit pas un autre.
+
+</Steps>
+
+:::caution[Le sujet a toujours raison]
+Aucun de ces outils n'est officiel. Un testeur tout vert ne garantit pas la moulinette, et un testeur rouge ne veut pas toujours dire que tu as tort : en cas de doute, ce sont le sujet et le `man` qui font foi.
+:::
+
+:::tip[Avant de push]
+Les testeurs créent parfois des fichiers dans ton dossier (binaires, logs). Vérifie `git status` avant de rendre : un fichier en trop dans le dépôt, c'est un 0.
+:::
+
+Pour les autres ressources de Libft (man, Norme, débogage), voir [Ressources pour Libft](/c/ressources-libft/).
