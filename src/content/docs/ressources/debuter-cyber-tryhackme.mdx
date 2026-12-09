@@ -1,0 +1,388 @@
+---
+title: Débuter la cyber avec TryHackMe
+description: "Guide complet pour débuter la cybersécurité sur TryHackMe :
+  fonctionnement du site, parcours conseillés, AttackBox, VM Kali et VPN,
+  méthodologie, rédaction de writeups et ressources indispensables."
+sidebar:
+  order: 1
+  label: Débuter sur TryHackMe
+  badge:
+    text: Guide
+    variant: tip
+ft_sources:
+  - 03_Projects/Cyber/Cyber - Path.md
+  - 03_Projects/Cyber/Challenges/TryHackMe/TryHackMe.md
+  - 03_Projects/Cyber/Challenges/TryHackMe/Net Sec Challenge.md
+  - 03_Projects/Cyber/Challenges/TryHackMe/Vulnerability Capstone.md
+  - 99_System/Templates/Template - Challenge Cyber.md
+---
+
+import { Card, CardGrid, Tabs, TabItem, LinkCard, Steps } from '@astrojs/starlight/components';
+
+TryHackMe (THM) est une plateforme d'apprentissage de la cybersécurité par la pratique : des cours guidés, des machines vulnérables à attaquer légalement et des challenges de type CTF, le tout dans le navigateur. C'est la porte d'entrée que j'ai choisie pour démarrer la cyber à côté de 42. Ce guide rassemble tout ce que j'aurais aimé savoir le premier jour : comment le site fonctionne, par où commencer, comment se connecter aux machines (AttackBox ou VM Kali), comment travailler avec méthode et comment documenter ce qu'on apprend.
+
+:::caution[Légalité avant tout]
+Tout ce que tu apprends sur TryHackMe ne s'utilise **que** sur des cibles pour lesquelles tu as une autorisation explicite : les machines de la plateforme, ton propre lab, ou un périmètre d'audit signé. Scanner ou attaquer une machine qui ne t'appartient pas est un délit (en France, articles 323-1 et suivants du Code pénal), même « juste pour voir ».
+:::
+
+## Pourquoi TryHackMe pour commencer
+
+<CardGrid>
+<Card title="Guidé" icon="open-book">
+Chaque room explique la théorie, puis te fait pratiquer question par question. On n'est jamais lâché devant une machine sans contexte.
+</Card>
+<Card title="Rien à installer" icon="laptop">
+L'AttackBox fournit une machine d'attaque dans le navigateur : tu peux commencer sans VM ni VPN.
+</Card>
+<Card title="Progressif" icon="rocket">
+Des parcours (paths) ordonnés, du « qu'est-ce qu'une adresse IP » jusqu'au pentest et à l'analyse SOC.
+</Card>
+<Card title="Gamifié" icon="star">
+XP, badges, streak quotidienne, classements : ça aide à garder un rythme régulier.
+</Card>
+</CardGrid>
+
+TryHackMe est complémentaire d'autres plateformes : [Root-Me](https://www.root-me.org) (défis par catégorie, moins guidés, en français) et [pwn.college](https://pwn.college) (fondamentaux système, exploitation binaire). Un bon équilibre au début : TryHackMe pour apprendre, Root-Me pour se tester.
+
+## Comprendre le site
+
+### Compte gratuit ou abonnement
+
+Le compte gratuit suffit largement pour débuter : une grande partie des rooms d'introduction sont gratuites et l'AttackBox est utilisable avec un temps limité par jour. L'abonnement (Premium) débloque toutes les rooms, l'AttackBox sans limite de temps et des machines plus puissantes.
+
+:::tip
+Commence en gratuit. Passe Premium seulement quand tu sais que tu vas pratiquer chaque semaine et que tu bloques sur des rooms payantes. Le gratuit + une VM Kali (voir plus bas) contourne la limite de l'AttackBox.
+:::
+
+### Le vocabulaire de la plateforme
+
+| Terme | Signification |
+|---|---|
+| **Room** | Une leçon ou un challenge. Contient des *tasks* (sections) avec des questions à valider. |
+| **Task** | Une partie de room : un texte, parfois une machine à démarrer, et des questions. |
+| **Walkthrough** | Room guidée : on t'explique quoi faire. Idéal pour apprendre. |
+| **Challenge** | Room de type CTF : un objectif, une machine, et à toi de trouver le chemin. |
+| **Path** | Parcours : une suite ordonnée de rooms sur un thème (ex. Pre Security). |
+| **Module** | Sous-ensemble thématique d'un path (ex. Nmap, Web Hacking). |
+| **Flag** | Chaîne à trouver qui prouve que tu as réussi, souvent au format `THM{...}`. |
+| **Target machine** | La machine vulnérable que tu démarres avec le bouton *Start Machine*. |
+| **AttackBox** | Machine d'attaque Linux fournie par THM, accessible dans le navigateur. |
+
+### Répondre aux questions
+
+Chaque question attend une réponse précise. Sous le champ, un **format de réponse** indique la longueur et la forme attendues (par exemple `***.***.***.***` pour une IP) : sers-t'en pour vérifier ta piste. Le bouton **Hint**, quand il existe, donne un indice sans dévoiler la réponse. Les questions marquées *No answer needed* se valident simplement en cliquant.
+
+### Les machines cibles
+
+Quand une task contient une machine, clique sur **Start Machine**. Après une à quelques minutes, son IP s'affiche en haut de la page, avec un minuteur. Une machine a une durée de vie limitée, que tu peux prolonger (bouton *Add 1 hour*). Si elle se comporte bizarrement, utilise *Terminate* puis redémarre-la : l'IP change, pense à mettre à jour tes commandes.
+
+:::note
+Les IP des machines THM sont privées (de la forme `10.x.x.x`). Elles ne sont joignables que depuis l'AttackBox ou depuis ta machine connectée au VPN TryHackMe. Depuis ton navigateur sans VPN, rien ne répondra.
+:::
+
+## Par où commencer
+
+TryHackMe fait évoluer régulièrement son catalogue : les noms exacts peuvent changer, mais la logique reste la même — **bases d'abord, spécialisation ensuite**.
+
+<Steps>
+
+1. **Tutorial et Pre Security** — Commence par la room *Tutorial* (prise en main du site), puis le parcours **Pre Security** : réseaux (modèle OSI, TCP/IP, DNS, HTTP), fonctionnement du web, bases de Linux et de Windows. C'est le socle sans lequel le reste n'a pas de sens.
+
+2. **Le parcours débutant généraliste** — **Cyber Security 101** (qui a succédé à l'ancien *Complete Beginner*) : ligne de commande Linux, Nmap, outils de base, cryptographie, vulnérabilités web, premières notions offensives et défensives.
+
+3. **Choisir une direction** — Une fois les bases acquises, choisis un parcours carrière selon ce qui te plaît :
+   - **Offensif (red team)** : *Jr Penetration Tester*, puis *Web Application Pentesting*, *Red Teaming*.
+   - **Défensif (blue team)** : *SOC Level 1*, puis *SOC Level 2*, *Cyber Defense*.
+
+4. **Alterner avec des challenges** — Toutes les deux ou trois rooms guidées, fais un challenge facile (*easy*) sur le même thème pour vérifier que tu sais faire sans guide. Ma première validation de ce type : *Net Sec Challenge* (Nmap, bannières de services, brute-force FTP avec Hydra).
+
+5. **Garder le rythme** — Mieux vaut une room tous les deux jours que dix le week-end puis rien. La streak quotidienne aide, mais ce qui compte, c'est de **comprendre** et de **noter**.
+
+</Steps>
+
+:::tip[Ne saute pas les bases]
+La tentation est d'aller directement « hacker ». Mais un pentest, c'est 80 % de compréhension du réseau, du web et du système. Si tu ne sais pas ce qu'est un port, un header HTTP ou un droit `rwx`, tu recopieras des commandes sans comprendre pourquoi elles marchent — ou pourquoi elles ne marchent pas.
+:::
+
+## Prérequis utiles
+
+Pas besoin d'être expert, mais ces bases font gagner énormément de temps :
+
+- **Linux en ligne de commande** : se déplacer (`cd`, `ls`), lire des fichiers (`cat`, `less`), chercher (`find`, `grep`), droits (`chmod`, `sudo`), redirections et pipes. Venant de 42, tu es déjà bien armé.
+- **Réseau** : adresse IP, port, TCP vs UDP, DNS, ce qu'est un service qui « écoute ».
+- **Web** : requête/réponse HTTP, méthodes `GET`/`POST`, cookies, codes de statut.
+- **Lire de l'anglais technique** : tout le site est en anglais.
+- **Un peu de script** : Bash ou Python pour automatiser une tâche répétitive.
+
+## Se connecter aux machines : deux options
+
+Pour attaquer une machine cible, il te faut une machine d'attaque sur le même réseau. Deux solutions :
+
+| | AttackBox | VM Kali + VPN |
+|---|---|---|
+| Installation | Aucune | VM à installer + fichier VPN |
+| Démarrage | 1–2 min dans le navigateur | Instantané une fois en place |
+| Limite (compte gratuit) | Temps d'utilisation limité par jour | Aucune |
+| Persistance | Tout est perdu à la fermeture | Tes fichiers, notes et outils restent |
+| Confort | Écran partagé dans le navigateur, copier-coller parfois pénible | Ton environnement, tes raccourcis, ton terminal |
+| Idéal pour | Débuter, dépanner, machine peu puissante | Pratique régulière, challenges longs |
+
+Mon conseil : **commence avec l'AttackBox**, puis passe à une VM Kali dès que tu pratiques régulièrement.
+
+## Utiliser l'AttackBox
+
+L'AttackBox est une machine Linux préconfigurée par TryHackMe, avec les outils courants déjà installés (Nmap, Burp Suite, Metasploit, Hydra, Gobuster, John, wordlists…). Elle est directement sur le réseau des machines cibles : pas de VPN à configurer.
+
+<Steps>
+
+1. **Lancer l'AttackBox** — Dans une room, clique sur le bouton bleu **Start AttackBox** en haut de la page. Elle s'ouvre en écran partagé à droite de la room après une ou deux minutes.
+
+2. **Démarrer la cible** — Clique sur **Start Machine** dans la task concernée et note l'IP qui s'affiche.
+
+3. **Ouvrir un terminal** — Sur le bureau de l'AttackBox, ouvre un terminal et vérifie que la cible répond :
+
+   ```sh
+   ping -c 3 10.10.x.x
+   ```
+
+4. **Travailler** — Lance tes outils depuis ce terminal. Les wordlists sont dans `/usr/share/wordlists/`.
+
+5. **Copier-coller** — Le presse-papiers entre ton ordinateur et l'AttackBox passe par un panneau dédié (icône presse-papiers dans la barre latérale de l'AttackBox) : colle ton texte dedans, puis colle-le dans la machine.
+
+6. **Plein écran et nouvel onglet** — Les boutons en haut de la vue permettent d'agrandir l'AttackBox ou de l'ouvrir dans un onglet séparé, bien plus confortable sur un seul écran.
+
+</Steps>
+
+:::caution[Rien n'est sauvegardé]
+Quand l'AttackBox s'arrête (fin du temps ou fermeture), **tout est effacé** : fichiers, historique, résultats de scan. Copie tes notes et commandes importantes au fur et à mesure dans ton outil de prise de notes, hors de l'AttackBox.
+:::
+
+## Utiliser une VM Kali Linux
+
+[Kali Linux](https://www.kali.org) est une distribution Debian dédiée à la sécurité, avec des centaines d'outils offensifs préinstallés. On l'utilise en **machine virtuelle** (virt-manager, VirtualBox ou VMware) pour l'isoler de son système principal et pouvoir revenir en arrière avec des snapshots.
+
+L'installation, les premiers réglages et la prise en main ont leur propre page :
+
+<LinkCard title="Kali Linux : installation et utilisation" href="/ressources/kali-linux/" description="Installer Kali en VM (virt-manager, VirtualBox, VMware), la configurer et utiliser ses outils au quotidien." />
+
+En résumé : télécharge l'image VM préconstruite sur kali.org, importe-la en réseau **NAT**, change le mot de passe `kali`, mets à jour, décompresse `rockyou.txt.gz` et prends un snapshot. Il ne reste plus qu'à te connecter au VPN TryHackMe.
+
+### Se connecter au VPN TryHackMe
+
+Depuis ta VM, les machines cibles ne sont joignables qu'à travers le VPN de TryHackMe (OpenVPN, déjà installé sur Kali).
+
+<Steps>
+
+1. **Télécharger ta configuration** — Sur TryHackMe, va dans la page **Access** (menu de ton profil). Choisis un serveur VPN proche (Europe) et télécharge ton fichier `.ovpn`. Il est personnel : ne le partage pas.
+
+2. **Lancer la connexion** — Dans un terminal de la VM, depuis le dossier du fichier :
+
+   ```sh
+   sudo openvpn ~/Downloads/ton_pseudo.ovpn
+   ```
+
+   Attends la ligne `Initialization Sequence Completed`. Laisse ce terminal ouvert : le fermer coupe le VPN.
+
+3. **Vérifier** — Une interface `tun0` doit être apparue avec une IP THM :
+
+   ```sh
+   ip -brief addr show tun0
+   ```
+
+   La page *Access* de TryHackMe affiche aussi « Connected » et ton IP interne. C'est cette IP (et non celle de ta box) qu'on te demandera pour un reverse shell.
+
+4. **Tester la cible** — Démarre une machine dans une room et vérifie qu'elle répond :
+
+   ```sh
+   ping -c 3 10.10.x.x
+   ```
+
+</Steps>
+
+#### Dépannage VPN
+
+| Symptôme | Cause probable | Solution |
+|---|---|---|
+| La cible ne répond pas au `ping` | Beaucoup de machines Windows bloquent l'ICMP | Teste plutôt un port : `nmap -Pn -p 80 IP` |
+| Plus rien ne répond après un moment | Deux connexions VPN ouvertes (ou AttackBox + VPN) | Garde **une seule** session `openvpn`, tue les autres (`sudo killall openvpn`) |
+| `Initialization Sequence Completed` n'apparaît jamais | Réseau qui bloque OpenVPN (école, entreprise) | Change de serveur VPN sur la page Access, ou utilise l'AttackBox |
+| Connecté mais toujours rien | Machine cible encore en démarrage ou expirée | Attends quelques minutes, vérifie le minuteur, relance-la |
+
+:::tip[Gagner du temps]
+Exporte l'IP de la cible dans une variable pour ne pas la retaper à chaque commande :
+
+```sh
+export IP=10.10.x.x
+nmap -sV $IP
+```
+:::
+
+## Une méthode de travail
+
+Que ce soit une room guidée ou un challenge, le déroulé d'une attaque suit presque toujours les mêmes étapes :
+
+<Steps>
+
+1. **Reconnaissance et énumération** — Qu'est-ce qui tourne sur la cible ? Scan de ports, versions des services, pages web, répertoires cachés.
+
+   ```sh
+   nmap -sV -sC $IP          # services, versions, scripts par défaut
+   nmap -p- $IP              # tous les ports 1-65535
+   gobuster dir -u http://$IP -w /usr/share/wordlists/dirb/common.txt
+   ```
+
+2. **Analyse** — Pour chaque service : version vulnérable connue ? Identifiants par défaut ? Page d'installation laissée en place ? Mauvaise configuration ?
+
+3. **Exploitation** — Obtenir un premier accès (shell, compte, fichier sensible).
+
+4. **Élévation de privilèges** — Passer d'un utilisateur limité à `root` (ou `SYSTEM` sur Windows).
+
+5. **Flags** — Classiquement `user.txt` dans le dossier d'un utilisateur et `root.txt` dans `/root`.
+
+</Steps>
+
+Deux leçons tirées de mes premières rooms :
+
+:::caution[Énumère complètement avant de conclure]
+Sur le *Net Sec Challenge*, `nmap --top-ports 10000` n'a pas trouvé le FTP qui tournait sur le port 10121 : ce port ne fait pas partie de la liste des ports « courants ». Seul `nmap -p-` l'a révélé. Avant de dire « il n'y a rien », scanne **tous** les ports. Et lance `-sV` : les bannières de services (header `Server` HTTP, bannière SSH, version FTP) contiennent souvent des informations précieuses.
+:::
+
+:::caution[Essaie le plus simple d'abord]
+Sur *Vulnerability Capstone*, j'ai foncé sur un exploit public (FUEL CMS, CVE-2018-16763) alors que la page d'accueil affichait les identifiants admin par défaut. Avant de chercher un exploit : identifiants par défaut, pages d'installation, fichiers `robots.txt`, commentaires dans le code source de la page. Et quand tu utilises un exploit, teste d'abord une commande inoffensive (`id`) pour vérifier qu'il fonctionne.
+:::
+
+### Les pièges classiques de la ligne de commande
+
+| Erreur | Ce qui se passe | Bon réflexe |
+|---|---|---|
+| `nmap -Sv` | Les options sont sensibles à la casse : `-S` = usurper l'adresse source | `-sV` en minuscule-majuscule exacte |
+| `nmap -0` (zéro) | Option inconnue | `-O` (lettre O) pour la détection d'OS |
+| `nmap -r IP` sans ports | `-r` attend une spécification de ports | Combiner avec `-p` ou `--top-ports` |
+| `cat fichier` dans un client FTP | La commande n'existe pas en FTP | `get fichier`, puis lecture en local |
+| Copier une commande d'un writeup sans la lire | Résultat incompris, ou commande dangereuse | Lire `man` / `--help` pour chaque option utilisée |
+
+### Quand tu bloques
+
+<Steps>
+
+1. **Relis l'énoncé** et la théorie de la task : la réponse est souvent dans le texte.
+2. **Utilise le format de réponse et le bouton Hint.**
+3. **Reviens à l'énumération** : 90 % des blocages viennent d'une info ratée (un port, un répertoire, une version).
+4. **Cherche la notion, pas la solution** : « comment fonctionne une injection SQL », pas « solution room X ».
+5. **Fixe-toi une limite** (par exemple 45 min bloqué sur une même question), puis consulte un writeup — mais seulement pour **la prochaine étape**, pas la solution entière. Note ensuite ce qui t'a manqué.
+
+</Steps>
+
+## Bien rédiger ses writeups
+
+Un writeup est le compte rendu de la résolution d'une room. Le rédiger, même pour soi, est ce qui transforme « j'ai validé une room » en « j'ai appris quelque chose ». C'est aussi un excellent portfolio.
+
+### Prendre des notes pendant, rédiger après
+
+Pendant la room, note **tout** au fil de l'eau : chaque commande tapée, sa sortie utile, les impasses. Une fois la room finie, relis et structure. Garde l'historique de ton terminal ou un fichier de log : c'est ce qui permet de reconstituer le cheminement (et de documenter les erreurs).
+
+### Une structure qui marche
+
+Voici le modèle que j'utilise dans Obsidian pour chaque challenge :
+
+```md title="Modèle de writeup"
+# Nom de la room
+
+Plateforme · Domaine · Difficulté · Temps passé
+
+## Énoncé (en mes mots)
+- Ce qu'on demande, la cible, le contexte.
+
+## Méthodologie
+1. Étape 1 : ce que j'ai fait, pourquoi, ce que j'ai trouvé.
+2. Étape 2 : ...
+
+## Outils & commandes
+(les commandes clés, avec une ligne d'explication chacune)
+
+## Ce que j'ai appris
+- Les notions nouvelles, en une ou deux phrases chacune.
+
+## Erreurs & pièges
+| Erreur | Cause | Leçon |
+
+## Ressources
+- Docs et writeups consultés (après avoir fini).
+
+## Résultat
+Résolu sans aide / avec indice / avec writeup — flag validé.
+```
+
+### Les règles d'un bon writeup
+
+<CardGrid>
+<Card title="Explique le pourquoi" icon="information">
+« J'ai lancé `nmap -p-` **parce que** le scan rapide ne montrait aucun service exploitable. » Une liste de commandes sans raisonnement n'apprend rien.
+</Card>
+<Card title="Garde les impasses" icon="warning">
+Les erreurs et fausses pistes sont la partie la plus utile. Le tableau « Erreur / Cause / Leçon » est souvent plus précieux que la solution.
+</Card>
+<Card title="Pas de flags en clair" icon="approve-check">
+Ne publie jamais les flags ni les réponses exactes : écris « flag validé ». Respecte les règles de TryHackMe sur le partage de writeups.
+</Card>
+<Card title="Remplace les IP" icon="pencil">
+L'IP change à chaque démarrage : écris `<IP>` ou `$IP` dans tes commandes, ça rend le writeup réutilisable.
+</Card>
+</CardGrid>
+
+- **Des captures d'écran ciblées** plutôt que des pages entières : recadre sur l'information utile, et masque toute donnée personnelle (ton IP VPN, ton pseudo si tu le souhaites).
+- **Du texte copiable** plutôt qu'une capture pour les commandes et sorties de terminal.
+- **Relie tes notions** : chaque outil ou concept découvert (Nmap, Hydra, injection SQL…) mérite une fiche courte et réutilisable, liée depuis tes writeups. Au bout de quelques mois, ces fiches deviennent ta propre documentation.
+
+:::note[Où publier ?]
+Pour toi : Obsidian, un dépôt Git en Markdown. Pour les autres : un blog personnel, GitHub, Medium. Avant de publier, vérifie la politique de TryHackMe : les writeups des rooms publiques sont tolérés, mais certaines rooms (événements, challenges récents) demandent de ne rien publier.
+:::
+
+## Les ressources indispensables
+
+### Références techniques
+
+| Ressource | À quoi ça sert |
+|---|---|
+| [HackTricks](https://book.hacktricks.wiki) | Encyclopédie du pentest : méthodologie par service, par technique, par OS |
+| [GTFOBins](https://gtfobins.github.io) | Binaires Unix détournables pour l'élévation de privilèges (`sudo`, SUID…) |
+| [LOLBAS](https://lolbas-project.github.io) | L'équivalent de GTFOBins pour Windows |
+| [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) | Payloads prêts à l'emploi (SQLi, XSS, reverse shells…) |
+| [revshells.com](https://www.revshells.com) | Générateur de reverse shells dans tous les langages |
+| [CyberChef](https://gchq.github.io/CyberChef/) | Encoder/décoder, base64, hash, XOR… le couteau suisse |
+| [Exploit-DB](https://www.exploit-db.com) / `searchsploit` | Base d'exploits publics, consultable hors ligne depuis Kali |
+| [CrackStation](https://crackstation.net) | Recherche de hash dans une énorme base de mots de passe |
+| [explainshell](https://explainshell.com) | Explique chaque partie d'une commande shell |
+| [OWASP Top 10](https://owasp.org/www-project-top-ten/) | Les vulnérabilités web les plus courantes, expliquées |
+
+Et la plus sous-estimée : **`man`** et **`--help`**. La doc officielle d'un outil répond à la plupart des questions.
+
+### Pour aller plus loin
+
+<CardGrid>
+<LinkCard title="Root-Me" href="https://www.root-me.org" description="Défis par catégorie (web, réseau, cracking, forensic…), en français." />
+<LinkCard title="pwn.college" href="https://pwn.college" description="Fondamentaux système et exploitation binaire, très pédagogique." />
+<LinkCard title="OverTheWire — Bandit" href="https://overthewire.org/wargames/bandit/" description="Wargame idéal pour s'entraîner à la ligne de commande Linux." />
+<LinkCard title="PortSwigger Web Security Academy" href="https://portswigger.net/web-security" description="La meilleure formation gratuite sur la sécurité web, avec labs." />
+</CardGrid>
+
+### Communauté et veille
+
+- Le **Discord officiel de TryHackMe** : entraide, annonces, événements.
+- **Advent of Cyber** : chaque décembre, TryHackMe publie une room par jour, gratuite et accessible aux débutants. Une excellente porte d'entrée.
+- **Writeups d'autres joueurs** (après avoir fini) : on découvre souvent une méthode plus élégante que la sienne.
+- **Veille** : suivre quelques sources (blogs, newsletters, CERT-FR) pour connaître les vulnérabilités du moment.
+
+## Récapitulatif
+
+<Steps>
+
+1. Crée ton compte, fais la room *Tutorial*, puis le parcours **Pre Security**.
+2. Travaille avec l'**AttackBox** au début ; installe une **VM Kali** + VPN quand tu pratiques régulièrement.
+3. Enchaîne sur **Cyber Security 101**, puis choisis une voie offensive ou défensive.
+4. Alterne rooms guidées et **challenges easy**.
+5. Applique toujours la même méthode : **énumération complète** → analyse → exploitation → élévation de privilèges.
+6. Rédige un **writeup** pour chaque room notable, avec les erreurs, sans les flags.
+7. Avance **régulièrement** et garde tes fiches de notions à jour.
+
+</Steps>
