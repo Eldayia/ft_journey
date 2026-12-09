@@ -22,6 +22,7 @@ Ma fiche projet Libft listait quatre choses à maîtriser : **les man**, **les c
 <LinkCard title="malloc, calloc, free" href="/c/memoire-dynamique/" description="Stack et heap, les 3 réflexes de malloc, ft_calloc sans débordement, libérer un tableau de chaînes, Valgrind." />
 <LinkCard title="Listes chaînées" href="/c/listes-chainees/" description="t_list, pourquoi t_list **, les 9 fonctions ft_lst* commentées et leurs pièges." />
 <LinkCard title="Guide de débogage" href="/debogage/" description="GDB, LLDB et Valgrind en français : trouver un segfault, lire un rapport de fuites, watchpoints, antisèche." />
+<LinkCard title="Testeurs C" href="/ressources/testeurs-c/" description="Testeur des fous, ft_moulinette, libftTester, francinette : ce que chacun vérifie et comment les lancer." />
 </CardGrid>
 
 ## Les man pages
@@ -55,9 +56,13 @@ man 3 malloc
 Les testeurs ne remplacent pas ses propres tests, mais ils attrapent les cas limites qu'on n'imagine pas (allocation qui échoue, `NULL`, chaînes vides, `INT_MIN` dans `ft_itoa`…).
 
 <CardGrid>
+<LinkCard title="Testeur des fous (SplatchAFK)" href="https://github.com/SplatchAFK/testeur_des_fous" description="Testeur tout-en-un en français, dans un menu : 43 fonctions, prototypes, mémoire, Norme, Makefile, fichiers en trop, mode correction." />
+<LinkCard title="ft_moulinette (Eldayia)" href="https://github.com/Eldayia/ft_moulinette" description="Moulinette locale en ligne de commande : tests fonctionnels, prototypes, symboles, échecs de malloc, Makefile, Valgrind, Norminette." />
 <LinkCard title="libftTester (Tripouille)" href="https://github.com/Tripouille/libftTester" description="Le classique : teste chaque fonction et vérifie les fuites mémoire." />
-<LinkCard title="francinette" href="https://github.com/xicodomingues/francinette" description="Lance plusieurs testeurs d'un coup et vérifie la norme. Très utilisé à 42." />
+<LinkCard title="francinette" href="https://github.com/xicodomingues/francinette" description="Lance plusieurs testeurs d'un coup et vérifie la norme. Très utilisé à 42, mais archivé : il n'est plus mis à jour." />
 </CardGrid>
+
+Comparatif, installation et conseils d'utilisation : voir la page [Testeurs C](/ressources/testeurs-c/).
 
 :::caution
 Un testeur tout vert ne garantit pas la moulinette, et un testeur rouge ne veut pas toujours dire que tu as tort : en cas de doute, c'est le sujet et le `man` qui ont raison.

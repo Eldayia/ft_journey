@@ -14,15 +14,19 @@ const sections = [
 const docs = await getCollection('docs');
 
 const bySection = sections.map((section) => {
+  // Page d'accueil de la section (src/content/docs/<dir>/index.mdx), si elle existe.
+  const hasIndex = docs.some((entry) => entry.id === section.dir);
   const pages = docs
-    .filter((entry) => entry.id === section.dir || entry.id.startsWith(`${section.dir}/`))
+    .filter((entry) => entry.id.startsWith(`${section.dir}/`))
     .sort((a, b) => (a.data.sidebar?.order ?? Infinity) - (b.data.sidebar?.order ?? Infinity))
     .map((entry) => ({
       href: `/${entry.id}/`,
       label: entry.data.sidebar?.label ?? entry.data.title,
       badge: entry.data.sidebar?.badge,
     }));
-  return { ...section, pages };
+  // Le titre mène à l'index de la section, sinon à sa première page.
+  const href = hasIndex ? `/${section.dir}/` : pages[0]?.href;
+  return { ...section, pages, href };
 });
 
 const MAX = 4;
@@ -34,7 +38,13 @@ const MAX = 4;
       <section class:list={['section', { empty: section.pages.length === 0 }]}>
         <header>
           <Icon name={section.icon as any} size="1.5rem" class="icon" />
-          <h3>{section.title}</h3>
+          <h3>
+            {section.href ? (
+              <a href={section.href} class="title-link">{section.title}</a>
+            ) : (
+              section.title
+            )}
+          </h3>
           <span class="count">
             {section.pages.length === 0
               ? 'bientôt'
@@ -145,7 +155,19 @@ const MAX = 4;
     margin-top: 0;
   }
 
-  a {
+  .title-link {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+
+  .title-link:hover,
+  .title-link:focus-visible {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  li a {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -157,19 +179,19 @@ const MAX = 4;
     font-size: var(--sl-text-sm);
   }
 
-  a:hover,
-  a:focus-visible {
+  li a:hover,
+  li a:focus-visible {
     background: var(--sl-color-gray-6);
     color: var(--sl-color-text-accent);
   }
 
-  a :global(.arrow) {
+  li a :global(.arrow) {
     margin-inline-start: auto;
     opacity: 0.4;
     flex: none;
   }
 
-  a:hover :global(.arrow) {
+  li a:hover :global(.arrow) {
     opacity: 1;
   }
 

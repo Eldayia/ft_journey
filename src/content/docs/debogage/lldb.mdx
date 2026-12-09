@@ -69,7 +69,16 @@ LLDB montre directement le code autour du crash, avec une flèche sur la ligne e
     ...
 ```
 
-Les frames 3 et suivantes appartiennent à la libc, qui appelle `main` : on peut les ignorer. Le `NULL` vient de `main`, ligne 43.
+Les frames 3 et suivantes appartiennent à la libc, qui appelle `main` : on peut les ignorer. Une backtrace se lit de la fonction la plus récente (frame 0, où le programme s'est arrêté) vers la plus ancienne :
+
+```txt
+ frame #0  ft_strlen   s = NULL         ← le crash
+ frame #1  dup_upper   s = NULL         ← a appelé ft_strlen (ligne 19)
+ frame #2  main        i = 3            ← a appelé dup_upper (ligne 43)
+ frame #3  libc …                       ← a lancé main, à ignorer
+```
+
+On remonte jusqu'à la fonction qui a **fabriqué** la mauvaise valeur : le `NULL` vient de `main`, ligne 43. Le schéma détaillé des frames est sur [la page GDB](/debogage/gdb/#la-backtrace).
 
 ### Se déplacer dans la pile
 
@@ -147,6 +156,8 @@ Current breakpoints:
 | `process continue` | `continue` / `c` | Reprend jusqu'au prochain breakpoint |
 | `thread until 31` | | Continue jusqu'à la ligne 31 |
 | `source list` | `list` / `l` | Affiche le code |
+
+Sur la ligne `out = malloc(ft_strlen(s));` : `next` exécute toute la ligne et passe à la suivante ; `step` entre dans `ft_strlen` ; `finish` en ressort en affichant la valeur renvoyée. Schéma complet sur [la page GDB](/debogage/gdb/#3-avancer-pas-à-pas).
 
 ```txt
 (lldb) next

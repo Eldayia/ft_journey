@@ -1,0 +1,43 @@
+---
+title: 42 Paris
+description: "Mes projets du tronc commun de 42 Paris, racontés de l'intérieur :
+  le sujet, mes choix, les bugs et le jour de l'évaluation."
+sidebar:
+  order: 0
+  label: Introduction
+ft_sources: []
+---
+
+import { Badge, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+Cette section suit mon parcours dans le tronc commun de 42 Paris, un projet à la fois. Pour chacun : ce que demande le sujet, comment je l'ai organisé, ce qui a coincé, et comment s'est passée l'évaluation. Ce n'est pas un corrigé : on n'y trouve pas de code à recopier, mais la démarche et les pièges.
+
+## Mes projets
+
+<CardGrid>
+  <LinkCard title="Libft" href="/42/libft/" description="Mon premier projet : les 43 fonctions du sujet, l'organisation du dépôt, la Norme, le Makefile et le jour de l'éval. Validé le 23/11/2026." />
+  <LinkCard title="ft_printf" href="/42/ft_printf/" description="Recoder printf : les fonctions variadiques, la valeur de retour attendue, et comment gérer et tester un write qui échoue. En cours." />
+</CardGrid>
+
+Un badge à côté de chaque projet dans la barre latérale indique où j'en suis : <Badge text="Validé" variant="success" /> ou <Badge text="En cours" variant="caution" />.
+
+## Comment lire ces pages
+
+<Steps>
+
+1. **Lis d'abord le sujet** de ton côté. Ces pages supposent que tu sais ce qui est demandé.
+2. **Passe par les notions** : chaque projet renvoie vers les pages de [Programmation C](/c/) qui expliquent ce qu'il faut comprendre (mémoire, listes chaînées…).
+3. **Teste avant de rendre** avec les [testeurs](/ressources/testeurs-c/), et si ça plante, le [guide de débogage](/debogage/) t'aide à trouver pourquoi.
+
+</Steps>
+
+:::caution[Pas de copier-coller]
+Les évaluations à 42 se font en face à face : il faut pouvoir expliquer chaque ligne de ton code. Prends ces pages comme un retour d'expérience, pas comme une solution.
+:::
+
+## Ailleurs sur le site
+
+<CardGrid>
+  <LinkCard title="Programmation C" href="/c/" description="Les notions de C rencontrées dans les projets." />
+  <LinkCard title="Linux" href="/linux/" description="Le shell et Git, indispensables pour rendre ses projets." />
+</CardGrid>

@@ -25,6 +25,16 @@ Un `printf` bien placé règle beaucoup de bugs. Mais face à un `segmentation f
 
 GDB et LLDB sont interchangeables : choisis-en un (GDB sous Linux, LLDB sous macOS) et apprends-le bien. Valgrind est complémentaire : le débogueur sert à **comprendre** un bug, Valgrind à **détecter** ceux qu'on ne voit pas.
 
+```txt
+Mon programme…
+│
+├── crashe (segfault, abort)        → débogueur : run, puis bt        → quelle ligne, qui l'a appelée
+├── donne un résultat faux          → débogueur : break, next, print  → où la valeur devient fausse
+└── a l'air de marcher              → Valgrind                        → fuites, débordements cachés
+                                         │
+                                         └── erreur incompréhensible → Valgrind + débogueur (--vgdb-error=0)
+```
+
 ## La méthode
 
 <Steps>
@@ -73,7 +83,7 @@ GDB propose de télécharger les infos de débogage de la libc (`debuginfod`). �
 
 ## Compiler pour déboguer
 
-Les trois outils ont besoin des **informations de débogage** : noms des variables, correspondance entre instructions et lignes du code source.
+Les trois outils ont besoin des **informations de débogage** : noms des variables, correspondance entre instructions et lignes du code source. Sans elles, le binaire ne contient que des instructions machine : l'outil peut dire « crash à l'adresse `0x116b` », mais pas « crash dans `ft_strlen`, ligne 9, avec `s = NULL` ».
 
 ```sh
 cc -Wall -Wextra -Werror -g3 -O0 main.c -o prog

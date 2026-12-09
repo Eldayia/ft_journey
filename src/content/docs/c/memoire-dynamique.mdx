@@ -26,6 +26,22 @@ Dans Libft, une bonne partie des fonctions renvoient une nouvelle chaîne ou un 
 | Taille | Connue à la compilation, limitée (~8 Mo) | Choisie à l'exécution, grande |
 | Exemple | `char buf[42];` | `char *s = malloc(42);` |
 
+Concrètement, quand on écrit `char *s = malloc(6);` dans une fonction, **deux** zones existent :
+
+```txt
+        STACK (variables locales)               HEAP (malloc)
+      ┌──────────────────────────┐        ┌───┬───┬───┬───┬───┬───┐
+      │ s = 0x5a0  (8 octets)    │ ─────▶ │ ? │ ? │ ? │ ? │ ? │ ? │  6 octets
+      └──────────────────────────┘        └───┴───┴───┴───┴───┴───┘
+        disparaît à la fin                  reste là jusqu'au free(s)
+        de la fonction
+```
+
+- `s` est une simple variable locale, sur la **stack** : elle contient une adresse.
+- Les 6 octets réservés sont sur le **heap**, à cette adresse.
+
+À la fin de la fonction, `s` disparaît, mais **pas** les 6 octets. Si plus personne ne connaît leur adresse (on ne l'a ni renvoyée ni libérée), c'est une **fuite mémoire**.
+
 :::danger[Ne jamais renvoyer l'adresse d'une variable locale]
 ```c
 char	*bad(void)
@@ -64,6 +80,17 @@ void	*malloc(size_t size);
    char	*s = malloc(sizeof(char) * (len + 1));
    ```
 
+   ```txt
+   "hello" : ft_strlen = 5, mais il faut 6 cases
+
+    [0]   [1]   [2]   [3]   [4]   [5]
+   ┌─────┬─────┬─────┬─────┬─────┬─────┐
+   │ 'h' │ 'e' │ 'l' │ 'l' │ 'o' │ \0  │
+   └─────┴─────┴─────┴─────┴─────┴─────┘
+                                   ▲
+                    la case oubliée sans le + 1
+   ```
+
 3. **Vérifier le retour** avant le moindre accès.
 
    ```c
@@ -98,13 +125,24 @@ void	*calloc(size_t nmemb, size_t size);
 
 `calloc` alloue `nmemb` éléments de `size` octets **et les met à zéro**. Deux subtilités pour `ft_calloc` :
 
-- **Débordement** : si `nmemb * size` dépasse `SIZE_MAX`, le produit « reboucle » et on alloue trop peu. Le vrai `calloc` renvoie `NULL` dans ce cas.
+- **Débordement** : si `nmemb * size` dépasse `SIZE_MAX` (la plus grande valeur d'un `size_t`), le produit « reboucle » comme un compteur kilométrique qui repasse à zéro, et on alloue beaucoup trop peu. Le vrai `calloc` renvoie `NULL` dans ce cas.
 - **Taille 0** : le sujet demande que `ft_calloc(0, 0)` renvoie un pointeur qu'on peut passer à `free` sans erreur. `malloc(0)` sur Linux renvoie justement un pointeur unique, libérable.
 
 ```c title="ft_calloc.c (extrait)"
 	if (size != 0 && nmemb > SIZE_MAX / size)
 		return (NULL);
 	/* … allouer, vérifier, mettre à zéro … */
+```
+
+Pourquoi une division ? On ne peut pas calculer `nmemb * size` pour vérifier s'il déborde : le calcul aurait déjà débordé. On retourne donc la question : « `nmemb * size > SIZE_MAX` » équivaut à « `nmemb > SIZE_MAX / size` », et une division ne déborde jamais. Le test `size != 0` évite de diviser par zéro.
+
+```txt
+Exemple avec un compteur imaginaire sur 1 octet (max = 255) :
+
+  nmemb = 20, size = 16  →  20 × 16 = 320  →  reboucle à 320 − 256 = 64
+  → on demanderait 64 octets au lieu de 320 : la suite écrirait hors du bloc.
+
+  Le test : 20 > 255 / 16 = 15  →  vrai  →  on renvoie NULL.
 ```
 
 :::note
@@ -127,11 +165,34 @@ void	free(void *ptr);
 | Ne plus utiliser un pointeur après `free` | *Use after free* : comportement indéfini |
 | Ne libérer que ce qui vient de `malloc` | `free` sur une chaîne littérale ou un tableau local = crash |
 
+Le piège : `free` rend la zone, mais **ne change pas la valeur du pointeur**. Il contient toujours l'ancienne adresse, qui ne nous appartient plus (on parle de pointeur « pendant », *dangling pointer*) :
+
+```txt
+s = malloc(4);   s ──▶ [ 4 octets à toi ]
+free(s);         s ──▶ [ zone rendue    ]   s garde l'adresse : s[0] = use after free
+s = NULL;        s ──▶ NULL                 un accès plante tout de suite, un free(s) ne fait rien
+```
+
 Bonne habitude : remettre le pointeur à `NULL` après l'avoir libéré, surtout quand on le reçoit par adresse (c'est exactement ce que fait `ft_lstclear` avec `*lst = NULL`).
 
 ### Libérer un tableau de chaînes
 
-Le cas typique est `ft_split`, qui renvoie un `char **`. Il faut libérer **chaque ligne, puis le tableau** — dans cet ordre, sinon on perd l'accès aux lignes.
+Le cas typique est `ft_split`, qui renvoie un `char **`. Un `char **`, c'est **un tableau de pointeurs**, où chaque pointeur mène à une chaîne allouée séparément. `ft_split("un deux", ' ')` produit donc **3 allocations** :
+
+```txt
+ tab
+  │
+  ▼   (1 malloc pour le tableau)
+┌────────┐
+│ tab[0] ─────▶ "un\0"      (1 malloc)
+├────────┤
+│ tab[1] ─────▶ "deux\0"    (1 malloc)
+├────────┤
+│  NULL  │      marque la fin du tableau
+└────────┘
+```
+
+Il faut libérer **chaque ligne, puis le tableau**, dans cet ordre. Si on libère `tab` en premier, on n'a plus le droit de lire `tab[0]` et `tab[1]` : les adresses des chaînes sont perdues, elles fuient.
 
 ```c title="free_tab.c (extrait)"
 	while (tab[i])
