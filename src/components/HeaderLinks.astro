@@ -3,6 +3,7 @@ import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 
 const services = [
   { label: 'Cloud', href: 'https://cloud.camjouan.tech' },
+  { label: 'Forgejo', href: 'https://git.camjouan.tech' },
   { label: 'Hastebin', href: 'https://paste.camjouan.tech' },
   { label: 'Excalidraw', href: 'https://draw.camjouan.tech' },
   { label: 'ConvertX', href: 'https://convert.camjouan.tech' },
@@ -11,13 +12,17 @@ const services = [
 ];
 ---
 
-<SocialIcons><slot /></SocialIcons>
+<SocialIcons>
+  <slot />
+</SocialIcons>
 <details class="portal-menu">
   <summary>Portal</summary>
   <nav aria-label="Services du portail">
     <a href="/portail/">Mes services</a>
     {services.map(({ label, href }) => (
-      <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {label}
+      </a>
     ))}
   </nav>
 </details>
@@ -71,6 +76,15 @@ const services = [
     border-radius: 0.5rem;
     background: var(--sl-color-bg-nav);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.15);
+  }
+
+  :global(.mobile-preferences) nav {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+    max-width: calc(100vw - 4rem);
+    max-height: calc(100dvh - var(--sl-nav-height) - 5rem);
   }
 
   a {

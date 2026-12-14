@@ -2,3 +2,8 @@ node_modules/
 dist/
 .astro/
 coverage/
+package-lock.json
+.idea/
+.claude/
+.junie/
+src/content/docs/

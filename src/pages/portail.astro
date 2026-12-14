@@ -53,17 +53,11 @@ const services = [
     description: 'Mes outils et services en ligne',
   }}
 >
-  <h1>Mes services</h1>
   <p>Retrouve ici mes applications et outils auto-hébergés.</p>
 
   <div class="services">
     {services.map((service) => (
-      <a
-        href={service.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="service"
-      >
+      <a href={service.url} target="_blank" rel="noopener noreferrer" class="service">
         <span class="icon">{service.icon}</span>
         <h2>{service.name}</h2>
         <p>{service.description}</p>
@@ -75,10 +69,7 @@ const services = [
 <style>
   .services {
     display: grid;
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, 220px), 1fr)
-    );
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 1rem;
     margin-top: 2rem;
   }

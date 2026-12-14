@@ -3,10 +3,7 @@
     "servers": {
       "ft_journey": {
         "type": "local",
-        "command": [
-          "node",
-          "/home/eldayia/Workspace/personal/sites/ft_journey/mcp/server.js"
-        ],
+        "command": ["node", "/home/eldayia/Workspace/personal/sites/ft_journey/mcp/server.js"],
         "environment": {
           "FT_VAULT_PATH": "/home/eldayia/Workspace/notes/Knowledge",
           "FT_SITE_PATH": "/home/eldayia/Workspace/personal/sites/ft_journey"

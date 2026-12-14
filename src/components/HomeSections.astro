@@ -4,15 +4,45 @@ import { Icon } from '@astrojs/starlight/components';
 
 // Sections du site, dans l'ordre d'affichage (= dossiers de src/content/docs).
 const sections = [
-  { dir: '42', title: '42 Paris', icon: 'rocket', blurb: 'Les projets du tronc commun : sujet, démarche, pièges et évaluation.' },
-  { dir: 'c', title: 'Programmation C', icon: 'seti:c', blurb: 'Notions de C apprises en route : pointeurs, mémoire, fonctions de la libc.' },
-  { dir: 'debogage', title: 'Guide de débogage', icon: 'magnifier', blurb: 'GDB, LLDB et Valgrind en français, avec de vraies sorties et un programme fil rouge.' },
-  { dir: 'linux', title: 'Linux', icon: 'seti:shell', blurb: 'Shell, outils système et configuration de mon environnement.' },
-  { dir: 'guide', title: 'Guide', icon: 'laptop', blurb: 'Guides pratiques pour bien choisir son matériel et son environnement de travail.' },
-  { dir: 'ressources', title: 'Ressources', icon: 'open-book', blurb: 'Liens, docs et outils qui m’ont vraiment servi.' },
+  {
+    dir: '42',
+    title: '42 Paris',
+    icon: 'rocket',
+    blurb: 'Les projets du tronc commun : sujet, démarche, pièges et évaluation.',
+  },
+  {
+    dir: 'c',
+    title: 'Programmation C',
+    icon: 'seti:c',
+    blurb: 'Notions de C apprises en route : pointeurs, mémoire, fonctions de la libc.',
+  },
+  {
+    dir: 'debogage',
+    title: 'Guide de débogage',
+    icon: 'magnifier',
+    blurb: 'GDB, LLDB et Valgrind en français, avec de vraies sorties et un programme fil rouge.',
+  },
+  {
+    dir: 'linux',
+    title: 'Linux',
+    icon: 'seti:shell',
+    blurb: 'Shell, outils système et configuration de mon environnement.',
+  },
+  {
+    dir: 'guide',
+    title: 'Guide',
+    icon: 'laptop',
+    blurb: 'Guides pratiques pour bien choisir son matériel et son environnement de travail.',
+  },
+  {
+    dir: 'ressources',
+    title: 'Ressources',
+    icon: 'open-book',
+    blurb: 'Liens, docs et outils qui m’ont vraiment servi.',
+  },
 ] as const;
 
-const docs = await getCollection('docs');
+const docs = await getCollection('docs', ({ data }) => !data.draft && !data.sidebar?.hidden);
 
 const bySection = sections.map((section) => {
   // Page d'accueil de la section (src/content/docs/<dir>/index.mdx), si elle existe.
@@ -20,11 +50,16 @@ const bySection = sections.map((section) => {
   const pages = docs
     .filter((entry) => entry.id.startsWith(`${section.dir}/`))
     .sort((a, b) => (a.data.sidebar?.order ?? Infinity) - (b.data.sidebar?.order ?? Infinity))
-    .map((entry) => ({
-      href: `/${entry.id}/`,
-      label: entry.data.sidebar?.label ?? entry.data.title,
-      badge: entry.data.sidebar?.badge,
-    }));
+    .map((entry) => {
+      const rawBadge = entry.data.sidebar?.badge;
+      const badge =
+        typeof rawBadge === 'string' ? { text: rawBadge, variant: 'default' as const } : rawBadge;
+      return {
+        href: `/${entry.id}/`,
+        label: entry.data.sidebar?.label ?? entry.data.title,
+        badge,
+      };
+    });
   // Le titre mène à l'index de la section, sinon à sa première page.
   const href = hasIndex ? `/${section.dir}/` : pages[0]?.href;
   return { ...section, pages, href };
@@ -34,46 +69,49 @@ const MAX = 4;
 ---
 
 <div class="sections">
-  {
-    bySection.map((section) => (
-      <section class:list={['section', { empty: section.pages.length === 0 }]}>
-        <header>
-          <Icon name={section.icon as any} size="1.5rem" class="icon" />
-          <h3>
-            {section.href ? (
-              <a href={section.href} class="title-link">{section.title}</a>
-            ) : (
-              section.title
-            )}
-          </h3>
-          <span class="count">
-            {section.pages.length === 0
-              ? 'bientôt'
-              : `${section.pages.length} page${section.pages.length > 1 ? 's' : ''}`}
-          </span>
-        </header>
-        <p>{section.blurb}</p>
-        {section.pages.length > 0 && (
-          <ul>
-            {section.pages.slice(0, MAX).map((page) => (
-              <li>
-                <a href={page.href}>
-                  <span>{page.label}</span>
-                  {page.badge && typeof page.badge === 'object' && 'text' in page.badge && (
-                    <span class:list={['badge', page.badge.variant]}>{page.badge.text}</span>
-                  )}
-                  <Icon name="right-arrow" size="1rem" class="arrow" />
-                </a>
-              </li>
-            ))}
-            {section.pages.length > MAX && (
-              <li class="more">+ {section.pages.length - MAX} autres dans la barre latérale</li>
-            )}
-          </ul>
-        )}
-      </section>
-    ))
-  }
+  {bySection.map((section) => (
+    <section class:list={['section', { empty: section.pages.length === 0 }]}>
+      <header>
+        <Icon name={section.icon as any} size="1.5rem" class="icon" />
+        <h3>
+          {section.href ? (
+            <a href={section.href} class="title-link">
+              {section.title}
+            </a>
+          ) : (
+            section.title
+          )}
+        </h3>
+        <span class="count">
+          {section.pages.length === 0
+            ? 'bientôt'
+            : `${section.pages.length} page${section.pages.length > 1 ? 's' : ''}`}
+        </span>
+      </header>
+      <p>{section.blurb}</p>
+      {section.pages.length > 0 && (
+        <ul>
+          {section.pages.slice(0, MAX).map((page) => (
+            <li>
+              <a href={page.href}>
+                <span>{page.label}</span>
+                {page.badge && typeof page.badge === 'object' && 'text' in page.badge && (
+                  <span class:list={['badge', page.badge.variant]}>{page.badge.text}</span>
+                )}
+                <Icon name="right-arrow" size="1rem" class="arrow" />
+              </a>
+            </li>
+          ))}
+          {section.pages.length > MAX && (
+            <li class="more">
+              + {section.pages.length - MAX} {section.pages.length - MAX > 1 ? 'autres' : 'autre'}{' '}
+              dans la barre latérale
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
+  ))}
 </div>
 
 <style>
@@ -214,6 +252,18 @@ const MAX = 4;
     border-color: var(--sl-color-orange);
     color: var(--sl-color-orange-high);
     background: var(--sl-color-orange-low);
+  }
+
+  .badge.note {
+    border-color: var(--sl-color-blue);
+    color: var(--sl-color-blue-high);
+    background: var(--sl-color-blue-low);
+  }
+
+  .badge.danger {
+    border-color: var(--sl-color-red);
+    color: var(--sl-color-red-high);
+    background: var(--sl-color-red-low);
   }
 
   .badge.tip {

@@ -62,6 +62,7 @@ export default defineConfig({
           items: [
             { label: 'Mes services', link: '/portail/' },
             { label: 'Cloud', link: 'https://cloud.camjouan.tech' },
+            { label: 'Forgejo', link: 'https://git.camjouan.tech' },
             { label: 'Hastebin', link: 'https://paste.camjouan.tech' },
             { label: 'Excalidraw', link: 'https://draw.camjouan.tech' },
             { label: 'ConvertX', link: 'https://convert.camjouan.tech' },
