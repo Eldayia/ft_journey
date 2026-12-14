@@ -1,0 +1,155 @@
+---
+title: Choisir son IDE ou éditeur de code
+description: "Neovim, suite JetBrains, VSCodium, Zed, Helix… Comment choisir son éditeur ou IDE pour coder selon son profil, et pourquoi j'évite VS Code et les forks IA propriétaires."
+sidebar:
+  order: 3
+  label: Choisir son IDE
+ft_sources: []
+---
+
+import { Card, CardGrid, LinkCard, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Tu vas passer des centaines d'heures dans ton éditeur de code. Un bon outil ne t'apprendra pas à mieux programmer à ta place, mais un mauvais outil — lent, intrusif, mal configuré ou qui cache tout ce qui se passe — ralentit ton apprentissage et finit par agacer tous les jours.
+
+Bonne nouvelle : tu n'as pas besoin de n'en choisir qu'un seul. Beaucoup de développeurs combinent **un éditeur léger** (dans le terminal ou natif) pour les projets rapides et le C, et **un vrai IDE** pour les gros projets où le refactoring et le débogueur graphique font gagner un temps fou.
+
+## Éditeur de code vs IDE complet
+
+<CardGrid>
+  <Card title="Éditeur terminal (Neovim, Helix)" icon="seti:shell">
+    Ultra léger, 100 % clavier, démarre en quelques millisecondes et fonctionne aussi bien en local qu'en SSH sur un serveur distant.
+  </Card>
+  <Card title="Éditeur graphique moderne (Zed, VSCodium)" icon="laptop">
+    Interface graphique familière, prise en main rapide, et extensible grâce aux serveurs de langage (**LSP**) et aux plugins.
+  </Card>
+  <Card title="IDE complet (suite JetBrains)" icon="rocket">
+    Tout est intégré dès l'installation : indexation fine du code, refactoring sûr à l'échelle du projet, débogueur graphique, tests, Git et bases de données.
+  </Card>
+  <Card title="Le secret commun : LSP" icon="setting">
+    Aujourd'hui, l'autocomplétion, les erreurs en direct et le « aller à la définition » passent par des serveurs **LSP** (`clangd` en C, `rust-analyzer`, `pyright`…) : un éditeur léger peut donc être presque aussi intelligent qu'un IDE.
+  </Card>
+</CardGrid>
+
+## En un coup d'œil : lequel choisir ?
+
+| Ton profil | Outil conseillé | Alternative solide |
+| --- | --- | --- |
+| **42 / C / terminal / contrôle total au clavier** | **Neovim** | **Helix** |
+| **Gros projets, refactoring fiable, débogueur intégré sans prise de tête** | **Suite JetBrains** (CLion, WebStorm, PyCharm…) | **VSCodium** bien configuré |
+| **Habitué à VS Code, mais sans Microsoft ni télémétrie** | **VSCodium** | **Zed** |
+| **Éditeur graphique ultra rapide, natif (non-Electron), moderne** | **Zed** | **VSCodium** |
+| **Édition modale dans le terminal sans config à écrire** | **Helix** | **Neovim** (`kickstart.nvim`) |
+
+## Les éditeurs et IDE que je recommande
+
+### Neovim — La vitesse et le contrôle dans le terminal
+
+C'est mon éditeur principal pour coder en C et pour tout ce qui vit dans le terminal (voir [Mon setup Arch](/linux/setup-arch/#neovim)). **[Neovim](https://neovim.io)** est libre, minuscule en mémoire, instantané, et entièrement pilotable au clavier grâce à l'**édition modale** (mode normal pour naviguer et transformer le texte, mode insertion pour taper).
+
+- **Points forts** : rapidité imbattable, zéro distraction, fonctionne à travers SSH, intégration native des **LSP** (`clangd`, etc.), de **Tree-sitter** et des débogueurs (DAP), personnalisable à l'infini en Lua.
+- **À savoir** : il y a **deux** marches à franchir — apprendre les mouvements Vim (qui te serviront ensuite partout : dans le terminal, les navigateurs, JetBrains…) et configurer l'éditeur.
+- **Pour débuter sans te noyer** : ne copie pas une config géante incompréhensible. Lance `vimtutor` pendant 30 minutes, puis pars d'une base courte et commentée comme **[kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim)** (un seul fichier bien expliqué) plutôt que d'une distribution toute faite dont tu ne comprends aucun raccourci.
+
+### La suite JetBrains — La référence des vrais IDE
+
+**[JetBrains](https://www.jetbrains.com)** propose un IDE spécialisé par écosystème : **CLion** (C / C++), **PyCharm** (Python), **WebStorm** (JS / TS / web), **IntelliJ IDEA** (Java / Kotlin), **GoLand** (Go), **RustRover** (Rust), **DataGrip** (SQL)…
+
+- **Points forts** : tout marche dès le premier lancement. L'analyse statique, le **refactoring** (renommer un symbole ou extraire une fonction sur 50 fichiers sans rien casser), le **débogueur graphique** (GDB/LLDB, inspection mémoire, watchpoints), l'outil de diff Git et la navigation dans de grosses bases de code restent au-dessus du lot.
+- **Indépendance et coût** : ce n'est pas du logiciel libre, mais JetBrains est un éditeur européen (basé à Prague) qui ne dépend pas d'un GAFAM. De plus, **la suite complète est gratuite pour les étudiants** (avec ton adresse d'école), et plusieurs IDE (dont **CLion**, **WebStorm** et **RustRover**) sont désormais **gratuits pour un usage non commercial**.
+- **Bonus si tu viens de Neovim** : installe le plugin officiel **IdeaVim** pour retrouver tous tes raccourcis Vim à l'intérieur des IDE JetBrains.
+- **À savoir** : plus lourd en RAM qu'un éditeur léger (compte 1 à 3 Go de RAM par projet ouvert — d'où l'intérêt d'avoir 16 ou 32 Go de RAM).
+
+### VSCodium — L'écosystème VS Code, sans Microsoft
+
+Si tu veux l'interface et la simplicité de prise en main de VS Code sans accepter la télémétrie ni la licence propriétaire de Microsoft, utilise **[VSCodium](https://vscodium.com/)**.
+
+- **Points forts** : compilé directement depuis les sources open source (MIT) de VS Code, **sans la télémétrie** ni le pistage de Microsoft, et connecté par défaut au registre libre **[Open VSX](https://open-vsx.org/)**. Prise en main immédiate si tu débutes.
+- **À savoir** :
+  - Comme VS Code, VSCodium tourne sur **Electron** (un navigateur Chromium embarqué) : il est plus lourd et moins réactif que Zed ou Neovim.
+  - Microsoft interdit contractuellement à certaines de ses propres extensions propriétaires (`ms-vscode.cpptools`, `Pylance`, `Remote - SSH` officiel) de fonctionner hors de son binaire officiel. Heureusement, il existe de **très bonnes alternatives libres** sur Open VSX : **`clangd`** pour le C/C++ (souvent meilleur que l'extension Microsoft), **`BasedPyright`** pour Python, et **`Open Remote - SSH`** pour travailler à distance.
+
+### Zed — L'éditeur graphique moderne et ultra rapide
+
+**[Zed](https://zed.dev)** est un éditeur open source (GPL / AGPL) écrit en **Rust**, avec rendu accéléré par le GPU. C'est probablement la meilleure alternative moderne à VS Code / VSCodium si tu veux un éditeur graphique fluide.
+
+- **Points forts** : démarrage quasi instantané, défilement ultra fluide même sur de gros fichiers, faible consommation mémoire comparé à Electron, **LSP et Tree-sitter intégrés d'origine**, très bon **mode Vim** natif, et collaboration temps réel bien pensée.
+- **À savoir** :
+  - Son écosystème d'extensions est encore plus jeune que celui de VSCodium ou Neovim (même si l'essentiel des langages courants est déjà bien géré).
+  - Zed intègre des fonctions d'assistant IA dans l'interface : le bon côté, c'est qu'elles sont **entièrement désactivables** en deux lignes dans `settings.json` (et compatibles avec des modèles locaux si tu le souhaites).
+
+:::note[Mention honorable : Helix]
+Si l'idée d'un éditeur modal dans le terminal te plaît, mais que tu n'as pas envie de gérer des plugins Lua comme dans Neovim, regarde **[Helix](https://helix-editor.com/)**. Écrit en Rust, il embarque **LSP, Tree-sitter, recherche floue et multi-curseurs prêts à l'emploi** dès l'installation. Sa grammaire est inspirée de Kakoune (*sélection puis action*), un peu différente de Vim mais très logique.
+:::
+
+## Ce que je déconseille
+
+<Tabs>
+  <TabItem label="VS Code (version Microsoft)">
+    Même si le dépôt source de VS Code est public, **l'exécutable que tu télécharges chez Microsoft n'est pas libre** :
+
+    - **Licence propriétaire et télémétrie** intégrées dans le binaire officiel.
+    - **Écosystème verrouillé (embrace, extend, extinguish)** : Microsoft restreint volontairement le Marketplace et certaines extensions clés (`C/C++`, `Pylance`, `Remote-SSH`) à son propre binaire pour empêcher les alternatives libres d'en profiter pleinement.
+    - **IA poussée dans l'interface** : GitHub Copilot et les fonctions cloud de Microsoft prennent de plus en plus de place par défaut.
+
+    **À la place :** **VSCodium** (même interface, sans Microsoft), **Zed** (plus rapide et natif), **Neovim**, ou un **IDE JetBrains**.
+  </TabItem>
+  <TabItem label="Forks « AI-first » (Cursor, Windsurf…)">
+    Ces éditeurs sont des forks **propriétaires** de VS Code centrés sur la génération automatique de code par des modèles cloud, souvent liés à un abonnement mensuel :
+
+    - **Dépendance et vie privée** : ton code et ton contexte projet partent en permanence sur des serveurs tiers.
+    - **Piège pédagogique** : quand on débute ou qu'on fait le tronc commun de 42, laisser l'éditeur écrire des fonctions entières à la volée détruit l'apprentissage (voir [Utiliser l'IA à 42 sans se saboter](/ressources/ia-a-42/)).
+    - **Un éditeur devrait rester un outil neutre** : si tu veux ponctuellement un assistant, garde un bon éditeur indépendant et branche un outil que tu contrôles (comme **OpenCode** ou un modèle local).
+  </TabItem>
+  <TabItem label="Éditeurs dépassés ou trop limités">
+    - **Code::Blocks / Dev-C++** : souvent conseillés dans de vieux tutoriels C/C++, mais dépassés, mal maintenus et cachant mal la compilation.
+    - **Nano seul pour de gros projets** : parfait pour modifier un fichier de config système en 15 secondes, mais sans navigation de symboles, sans diagnostic LSP ni recherche rapide de fichiers, tu perds un temps précieux sur un projet à plusieurs fichiers.
+  </TabItem>
+</Tabs>
+
+## Le cas particulier de 42 (et du C)
+
+Si tu codes en C (ou que tu fais le tronc commun à 42), deux conseils valent quel que soit l'éditeur choisi :
+
+1. **Ne laisse pas un bouton « Play » cacher la compilation.** Compile toujours avec ton propre **`Makefile`** et tes drapeaux (`-Wall -Wextra -Werror`) dans le terminal, et débogue avec [GDB, LLDB ou Valgrind](/debogage/). C'est ce qu'on te demandera en évaluation.
+2. **Active `clangd` pour le C.** C'est le serveur LSP de LLVM : il fonctionne dans **Neovim**, **Helix**, **Zed** et **VSCodium**. Sur un projet avec `Makefile`, génère un fichier `compile_commands.json` une fois avec [`bear`](https://github.com/rizsotto/Bear) (`bear -- make re`) : `clangd` comprendra immédiatement tous tes dossiers `-I` et tes macros, sans fausses erreurs rouges.
+
+:::tip[Neovim + JetBrains : un duo qui marche très bien]
+Beaucoup de développeurs n'opposent pas les deux : **Neovim** (ou **Zed**) au quotidien pour sa rapidité dans le terminal, les petits projets C, les scripts et l'édition rapide ; **CLion / WebStorm / PyCharm** (avec le plugin **IdeaVim**) quand un projet grossit et qu'un refactoring complexe ou un débogueur visuel devient confortable.
+:::
+
+## Comment choisir sans perdre une semaine
+
+<Steps>
+
+1. **Tu veux coder dans 5 minutes avec une interface familière ?** Installe **VSCodium** ou **Zed** (ou **CLion / PyCharm / WebStorm** si tu veux tout clé en main).
+2. **Tu veux un éditeur ultra rapide dans le terminal et apprendre le clavier ?** Essaie **Helix** (zéro config) ou **Neovim** avec `kickstart.nvim`.
+3. **Installe le bon LSP pour ton langage** (`clangd` pour le C, `pyright`/`basedpyright` pour Python, `typescript-language-server` pour JS/TS, `rust-analyzer` pour Rust).
+4. **Désactive ce qui te distrait** : coupe les suggestions automatiques intrusives quand tu apprends un langage, et configure le formateur / linter (comme la Norminette à 42).
+5. **Garde le même outil quelques mois.** La productivité vient des réflexes acquis sur un éditeur que tu connais bien, pas du changement d'outil chaque semaine.
+
+</Steps>
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard
+    title="Mon setup Arch (et ma config Neovim)"
+    href="/linux/setup-arch/#neovim"
+    description="Ma configuration Neovim pour 42 : header, Norminette automatique, clangd, Telescope et débogage LLDB."
+  />
+  <LinkCard
+    title="Utiliser l'IA à 42 sans se saboter"
+    href="/ressources/ia-a-42/"
+    description="Comment utiliser un assistant sans perdre sa capacité à coder et sans envoyer ses données n'importe où."
+  />
+  <LinkCard
+    title="Choisir sa distribution Linux"
+    href="/guide/choisir-distribution-linux/"
+    description="Arch, CachyOS, Fedora, Linux Mint, Debian, NixOS : le guide complet."
+  />
+  <LinkCard
+    title="Guide d'achat PC pour coder"
+    href="/guide/achat-pc/"
+    description="Choisir une machine adaptée (notamment la RAM si tu utilises des IDE complets)."
+  />
+</CardGrid>
