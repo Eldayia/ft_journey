@@ -1,0 +1,289 @@
+---
+title: Guide d'achat PC pour coder
+description: "Comment choisir un PC portable ou fixe pour programmer : RAM, processeur, SSD, écran, USB-C (DP Alt Mode, Thunderbolt), marques par gamme, choix de l'OS et budgets."
+sidebar:
+  order: 1
+  label: Guide d'achat PC
+ft_sources: []
+---
+
+import { Card, CardGrid, LinkCard, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Bonne nouvelle : **coder ne demande pas une machine à 2 500 €**. Un compilateur C, un éditeur de texte, un terminal et un navigateur tournent très bien sur un ordinateur modeste — parfois même sur un PC professionnel reconditionné à 350 €.
+
+Ce qui gâche le quotidien quand on développe, ce n'est presque jamais un manque de puissance brute : c'est **8 Go de RAM saturés**, un **écran fatigant**, un **clavier pénible**, une **batterie qui tient deux heures** ou du matériel qui se bat contre Linux. Ce guide passe en revue ce qui compte vraiment pour investir au bon endroit.
+
+## En bref : les 4 priorités
+
+<CardGrid>
+  <Card title="16 Go de RAM minimum" icon="setting">
+    C'est le critère n° 1. Un IDE, un navigateur avec 20 onglets, un serveur local et Docker remplissent vite 8 Go. Si ton budget le permet, vise **32 Go**.
+  </Card>
+  <Card title="Un bon écran et un bon clavier" icon="laptop">
+    Tu vas les utiliser plusieurs heures par jour. Une dalle mate 16:10 lumineuse et un clavier confortable valent plus que 10 % de performances CPU en plus.
+  </Card>
+  <Card title="Un SSD NVMe d'au moins 512 Go" icon="document">
+    256 Go se remplissent vite entre les dépendances, Docker, les machines virtuelles ou un dual-boot. Privilégie un SSD remplaçable.
+  </Card>
+  <Card title="Un OS et un matériel compatibles" icon="linux">
+    Si tu comptes installer Linux, vérifie la compatibilité Wi-Fi, veille et GPU **avant** d'acheter. Un GPU dédié est souvent inutile, voire gênant.
+  </Card>
+</CardGrid>
+
+## Portable ou PC fixe ?
+
+Avant de regarder les fiches techniques, tranche la question du format :
+
+- **PC portable** : indispensable si tu te déplaces (école, bibliothèque, café, stages). À la maison, il suffit de le brancher à un **écran externe 24 ou 27 pouces** (en USB-C) avec un vrai clavier et une souris pour retrouver le confort d'un fixe.
+- **PC fixe** : meilleur rapport performances/prix, silencieux, réparable et évolutif (RAM, SSD, GPU). Très pertinent si tu travailles presque toujours chez toi — ou si tu veux une machine puissante pour des VM, de la 3D ou de l'IA en local.
+- **Le combo malin** : un fixe confortable à la maison + un **ThinkPad reconditionné à 300–400 €** pour coder en déplacement (avec tes projets synchronisés via Git ou en SSH).
+
+:::tip[Pour 42]
+À 42, les clusters fournissent des postes Linux sur place : tu n'es pas obligé d'acheter un PC portable neuf dès la rentrée. Un portable devient surtout pratique pour travailler chez toi, prendre des notes ou tester tes projets dans les transports.
+:::
+
+## Les composants, critère par critère
+
+### 1. La mémoire vive (RAM)
+
+C'est le premier goulot d'étranglement sur un poste de développement. Les navigateurs modernes, les IDE (JetBrains, VS Code), les serveurs de langage (`clangd`, TypeScript, rust-analyzer) et les conteneurs consomment beaucoup de mémoire.
+
+| Quantité | Pour quel usage ? | Verdict |
+| --- | --- | --- |
+| **8 Go** | Navigation, terminal léger, petits projets C | **À éviter** aujourd'hui, surtout si la RAM est soudée. |
+| **16 Go** | C, web, backend, IDE + navigateur + quelques conteneurs | **Le minimum sain** pour coder sereinement. |
+| **32 Go** | Docker lourd, Kubernetes, VMs, Android Studio, gros projets Rust/C++, plusieurs IDE | **Le meilleur confort** sur 4 à 6 ans. |
+| **64 Go+** | Grosses bases de données locales, multiples VMs, IA locale (mémoire unifiée) | Utile uniquement sur des besoins précis. |
+
+:::caution[Attention à la RAM soudée]
+Sur de nombreux ultrabooks (MacBook, ThinkPad série X/s, Zenbook…), la RAM est **soudée à la carte mère** et ne peut jamais être augmentée. Si tu achètes un modèle à RAM soudée, prends tout de suite la capacité dont tu auras besoin dans 3 à 5 ans. À l'inverse, un PC avec des emplacements SO-DIMM (ou CAMM2) te permet de partir sur 16 Go et de passer à 32 Go plus tard.
+:::
+
+### 2. Le processeur (CPU)
+
+Pour coder, un processeur moderne milieu de gamme suffit largement. Ce qui compte : une bonne réactivité en mono-cœur (éditeur, LSP, tests rapides), au moins **6 à 8 cœurs** pour la compilation et les conteneurs, et une **faible consommation** sur portable pour éviter le bruit de ventilateur.
+
+- **Bon choix** : AMD **Ryzen 5 / 7** récents (séries 7000, 8000, AI 300), Intel **Core Ultra 5 / 7** (ou Core i5 / i7 à partir de la 12ᵉ génération), Apple **M2 / M3 / M4** (et variantes Pro).
+- **À éviter** : Intel Celeron, Pentium, N100/N200 (très bien pour un mini-serveur, trop justes pour un poste de dev), AMD Athlon, et les processeurs très anciens de plus de 5–6 ans vendus au prix du récent.
+
+:::note[Ne te fie pas qu'au label « i7 » ou « Ryzen 7 »]
+Un **Core i5 / Ryzen 5 récent** est nettement plus rapide et plus économe qu'un **Core i7 vieux de quatre générations**. Regarde toujours la **génération** et le **suffixe** : sur portable, les gammes basse consommation (`U`, `V`, `HS`) chauffent beaucoup moins et tiennent plus longtemps sur batterie que les puces `HX` taillées pour le jeu.
+:::
+
+### 3. Le stockage (SSD)
+
+Un **SSD NVMe** est indispensable (oublie totalement les disques durs mécaniques et le stockage eMMC).
+
+- **256 Go** : vite à l'étroit dès que tu installes des SDK, des images Docker, quelques projets Node/Rust/Python ou un dual-boot.
+- **512 Go** : la base confortable pour un poste de développement.
+- **1 To** : idéal si tu fais du dual-boot, des machines virtuelles ou de la data.
+
+Vérifie si le SSD est au format **M.2 2280 standard et remplaçable** : c'est souvent beaucoup moins cher d'acheter un SSD de 1 ou 2 To séparément que de payer l'option constructeur (en particulier chez Apple).
+
+### 4. L'écran
+
+Tu vas lire du texte en continu pendant des heures. Un bon écran évite la fatigue visuelle bien plus sûrement qu'une fiche technique flatteuse.
+
+- **Taille** : **14 pouces** est le meilleur compromis mobilité/confort ; **15 à 16 pouces** est plus agréable si tu codes souvent sans écran externe (split vertical à deux fichiers). En dessous de 13 pouces, on manque vite de place.
+- **Ratio** : privilégie le **16:10** (ou 3:2) au 16:9 — tu gagnes plusieurs lignes de code visibles en hauteur.
+- **Définition** : au minimum **1920×1200** (Full HD+ en 16:10) ou **2560×1600** (WQXGA). Fuis le 1366×768.
+- **Dalle et traitement** : une dalle **IPS mate (antireflet)** avec au moins **300 nits** de luminosité est idéale pour lire du code dans n'importe quelle pièce. Les dalles **OLED** offrent un contraste superbe, mais sont souvent brillantes (reflets pénibles sous les néons ou dos à une fenêtre) et consomment davantage sur fond clair.
+
+### 5. Clavier, pavé tactile et connectique
+
+- **Clavier** : teste la frappe si possible, ou lis des retours précis. Cherche des touches nettes, un rétroéclairage (utile le soir), et des touches directionnelles utilisables. Sur les portables 15–16 pouces, un pavé numérique décale le clavier vers la gauche : certains aiment, d'autres détestent.
+- **Disposition AZERTY vs QWERTY** : les langages de programmation ont été pensés pour le clavier américain (`{ } [ ] | \ / ~` y sont accessibles directement). Un clavier **QWERTY US** (avec disposition *US-International* ou *EurKEY* pour les accents français) est un vrai confort pour coder — mais reste libre de garder l'AZERTY si c'est ton réflexe, l'important est d'être à l'aise.
+- **Connectique** : au moins **2 ports USB-C** (idéalement avec charge et sortie vidéo — voir le point dédié juste dessous), un **USB-A** (toujours pratique pour une clé ou un périphérique) et si possible une sortie **HDMI** et une prise **jack**.
+
+### 6. USB-C : DisplayPort Alt Mode, Power Delivery, Thunderbolt et USB4
+
+C'est l'un des pièges les plus courants sur les fiches techniques : **« USB-C » désigne uniquement la forme du connecteur**, pas ce qu'il sait faire. Deux ports USB-C physiquement identiques peuvent avoir des capacités totalement différentes.
+
+| Capacité / Norme | Ce que ça permet concrètement | Ce qu'il faut vérifier |
+| --- | --- | --- |
+| **USB-C données seules** (USB 2.0 / 3.2 Gen 1 ou 2) | Transférer des fichiers (5 ou 10 Gbit/s), brancher une souris ou une clé USB. | **Ne charge pas le PC** et **ne sort aucune image** vers un écran. |
+| **USB-PD (Power Delivery)** | Recharger le PC par USB-C (souvent 65 W ou 100 W), y compris directement depuis un écran USB-C. | Vérifie que la puissance fournie par le chargeur ou l'écran suffit pour ton PC (≥ 65 W pour un ultrabook). |
+| **DisplayPort Alt Mode (DP Alt Mode)** | Brancher un écran externe en USB-C (câble USB-C vidéo, adaptateur USB-C → DisplayPort/HDMI ou hub). | Vise au moins **DP 1.4** (4K à 60 Hz, voire plus avec compression DSC). |
+| **Thunderbolt 3 / 4 / 5** et **USB4** | Le tout-en-un haut débit (40 Gbit/s en TB4/USB4, jusqu'à 80–120 Gbit/s en TB5) : charge, **un ou deux écrans 4K**, SSD externes rapides, docks complets (voire eGPU). | Présent par défaut sur Mac, très courant sur les gammes pro Intel/AMD récentes. |
+
+**Pourquoi c'est important pour coder :** avec un port USB-C qui cumule **Power Delivery + DP Alt Mode** (ou **USB4 / Thunderbolt 4**), tu peux brancher ton portable sur un écran USB-C ou un dock avec **un seul câble** — et récupérer d'un coup l'affichage, la charge, le clavier, la souris et le réseau Ethernet.
+
+**Comment reconnaître les capacités d'un port :**
+- Sur la fiche technique, ne te contente pas de « 2× USB-C ». Cherche des mentions explicites comme `USB-C 3.2 Gen 2 (Power Delivery, DisplayPort 1.4)` ou `Thunderbolt 4 / USB4`.
+- Sur le châssis du PC, regarde les petits pictogrammes près du port : un **éclair** indique Thunderbolt, un **« D » stylisé** (ou un petit écran) indique le DisplayPort Alt Mode, et une **prise / batterie** indique la charge Power Delivery.
+- **Multi-écrans sur un seul port** : sous **Linux** et **Windows**, le chaînage d'écrans via **DisplayPort MST** (ou un hub USB-C double HDMI/DP) fonctionne nativement. Sous **macOS**, Apple ne supporte pas le MST : pour deux écrans externes sur un seul câble, il faut obligatoirement un **dock Thunderbolt** (et vérifier la limite de la puce — les puces M1/M2 de base ne gèrent qu'un seul écran externe nativement).
+
+:::caution[Attention aussi au câble USB-C !]
+Un câble USB-C acheté pour charger un téléphone est très souvent limité à l'**USB 2.0 (480 Mbit/s)** : il charge le PC, mais **n'affichera jamais d'image** sur un écran. Pour relier un moniteur ou un dock, utilise un câble explicitement certifié **USB4 / Thunderbolt** ou **USB 3.2 Gen 2 (10 ou 20 Gbit/s) avec vidéo + PD 100 W**.
+:::
+
+### 7. La carte graphique (GPU) : en as-tu vraiment besoin ?
+
+Pour **90 % des développeurs** (C, web, backend, Python, scripts, systèmes, DevOps, cybersécurité), **un GPU intégré moderne suffit amplement**. Se passer d'une carte graphique dédiée sur un portable apporte quatre gros avantages :
+
+1. un PC **moins cher** à qualité de fabrication égale ;
+2. une **meilleure autonomie** et moins de chaleur/bruit ;
+3. un châssis **plus léger** et un chargeur USB-C compact ;
+4. **zéro problème de pilotes** sous Linux (les portables hybrides Intel/AMD + NVIDIA restent une source classique de bugs de veille et d'affichage).
+
+Une carte graphique dédiée devient vraiment utile seulement si tu fais :
+
+- du **développement jeu vidéo / 3D** (Unity, Unreal Engine, Blender, Vulkan/OpenGL avancé) ;
+- du **Machine Learning / IA en local** : ici c'est la **quantité de VRAM** qui compte le plus (12 à 24 Go+ sur NVIDIA avec CUDA, ou un Mac avec beaucoup de mémoire unifiée) ;
+- du **montage vidéo lourd** (4K, effets).
+
+## Quel système d'exploitation choisir ?
+
+Le choix de l'OS oriente directement le choix de la machine.
+
+<Tabs>
+  <TabItem label="Linux">
+    Le choix le plus naturel pour le développement système, le C, le backend, le DevOps et le parcours **42** : même environnement que les serveurs et les postes de l'école, outils natifs (`gcc`, `clang`, `gdb`, `valgrind`, Docker sans VM), zéro télémétrie imposée et machine rapide même avec un matériel modeste.
+
+    **Comment choisir son PC pour Linux :**
+    - Privilégie les gammes réputées pour leur support noyau : **Lenovo ThinkPad** (séries T, X, P, E), **Dell Latitude / XPS** (certains livrés sous Ubuntu), **Framework**, **Tuxedo**, **System76** ou **Star Labs**.
+    - Préfère un **GPU intégré AMD ou Intel** plutôt que NVIDIA sur portable (sauf besoin CUDA explicite).
+    - Vérifie avant d'acheter la carte **Wi-Fi** (Intel AX200/AX210 ou Qualcomm bien supportées ; méfiance sur certaines puces Realtek/MediaTek très récentes) et la **webcam** (les webcams MIPI/IPU6 sur certains ultrabooks Intel récents posent parfois problème).
+    - Consulte le [wiki Arch Linux (catégorie Laptops)](https://wiki.archlinux.org/title/Category:Laptops) ou [Linux Hardware](https://linux-hardware.org/) avec le nom exact du modèle.
+
+    Pour débuter facilement : **Fedora**, **Linux Mint**, **Ubuntu** ou **CachyOS** (si tu veux une base Arch clé en main). Voir aussi la section [Linux](/linux/) et [Mon kit d'indépendance numérique](/ressources/independance-numerique/).
+  </TabItem>
+  <TabItem label="macOS">
+    Les **MacBook Apple Silicon (M2, M3, M4)** sont d'excellentes machines de travail : silence total (ou quasi total), autonomie record (10 à 15 h réelles), très bel écran, trackpad au-dessus du lot et terminal Unix natif (zsh, Homebrew, `clang`). C'est aussi le seul choix obligatoire si tu veux développer des applications **iOS / macOS** (Xcode).
+
+    **Points d'attention :**
+    - **Tout est soudé** : n'achète jamais un MacBook avec 8 Go de RAM. Vise **16 Go minimum**, ou **24 Go+** si tu fais tourner Docker et de gros IDE.
+    - Les options RAM/SSD d'Apple sont chères : compare le prix final avec un PC bien équipé.
+    - **Pour 42 / le C** : **Valgrind ne fonctionne pas sur Apple Silicon** (il faut utiliser `-fsanitize=address`, `leaks`, ou une VM / conteneur Linux). Voir la [page Valgrind](/debogage/valgrind/#et-sur-macos-).
+    - Docker tourne dans une machine virtuelle légère (OrbStack ou Colima sont plus économes que Docker Desktop).
+  </TabItem>
+  <TabItem label="Windows">
+    Windows convient parfaitement si tu développes en **C# / .NET**, si tu crées des jeux/logiciels Windows, ou si tu veux la même machine pour **coder et jouer** sans contrainte.
+
+    **Comment bien coder sous Windows :**
+    - Active **WSL2** (*Windows Subsystem for Linux*) : tu disposes d'un vrai noyau Linux et d'un terminal Ubuntu/Arch intégré, directement utilisable depuis VS Code ou JetBrains.
+    - Garde toujours tes dépôts de code **dans le système de fichiers de WSL2** (`/home/...`), pas dans `/mnt/c/...`, sinon les performances d'accès disque s'effondrent.
+    - Tu peux aussi installer un **dual-boot Linux** (pense alors à prendre au moins **512 Go à 1 To** de SSD).
+
+    **Points d'attention :** système plus gourmand en RAM au démarrage, télémétrie et logiciels préinstallés à nettoyer, et autonomie en veille parfois capricieuse selon les constructeurs.
+  </TabItem>
+</Tabs>
+
+## Quelle configuration selon ton profil ?
+
+| Profil | CPU | RAM | SSD | GPU | Écran |
+| --- | --- | --- | --- | --- | --- |
+| **Débuter / 42 / C / Web léger** | Ryzen 5 / Core i5 (ou Ultra 5) / M2 | **16 Go** | 512 Go | Intégré | 14" IPS mat 16:10 |
+| **Full-Stack / Docker / IDE lourds** | Ryzen 7 / Core Ultra 7 / M3–M4 | **32 Go** (ou 24 Go Mac) | 1 To | Intégré | 14"–16" 16:10 + écran externe |
+| **Mobile (Android / iOS)** | Ryzen 7 / Core Ultra 7 / M3–M4 Pro | **32 Go** (émulateurs gourmands) | 1 To | Intégré (Mac requis pour iOS) | 14"–16" |
+| **Jeu vidéo 3D / IA locale** | Ryzen 7–9 / Core Ultra 7–9 | **32 à 64 Go** | 1–2 To | **Dédié** (NVIDIA 12–16 Go+ VRAM) ou Mac Pro/Max | Fixe recommandé, ou portable 16" |
+
+## Marques et gammes : quoi choisir, quoi éviter
+
+Règle d'or avant de comparer les constructeurs : **la gamme compte beaucoup plus que la marque**. Presque tous les grands fabricants vendent à la fois d'excellentes machines professionnelles ou haut de gamme et des modèles d'entrée de gamme en plastique qui vieillissent mal. Un ThinkPad T14 et un IdeaPad 1 portent tous les deux le logo Lenovo, mais n'ont rien en commun.
+
+| Marque | À éviter (entrée de gamme / pièges) | À recommander (bonnes gammes) | Remarques |
+| --- | --- | --- | --- |
+| **Lenovo** | `IdeaPad 1 / 3`, `V14 / V15` (plastique fin, charnières fragiles, dalles TN fréquentes) | **ThinkPad** (`T`, `X`, `P`, et `E` récents), **IdeaPad Pro**, **Yoga Pro** | Référence pour les claviers, la durabilité et le support Linux (surtout ThinkPad). |
+| **Acer** | `Aspire 1 / 3`, `Extensa`, `Nitro` premier prix (châssis souple, écrans moyens, bruyants) | **Swift** (`Swift Go`, `Swift Edge`, `Swift X`), **TravelMate** (`P4`, `P6`) | Souvent décevant en entrée de gamme, mais **très solide et bien placé en prix** dès qu'on monte sur Swift / TravelMate. |
+| **Dell** | `Inspiron 15` (série 3000), `Vostro` premier prix (finition basique, refroidissement juste) | **Latitude** (`5000`, `7000`), **Precision**, **XPS** | Très fiable en gamme pro, bon suivi BIOS et vrai support Linux (certains modèles vendus avec Ubuntu). |
+| **HP** | `HP 14 / 15 / 250`, `Pavilion` entrée de gamme (charnières fragilement fixées, bloatware) | **EliteBook** (`840`, `845`, `1040`), **ZBook**, **ProBook** (correct en budget serré) | Écart énorme entre le grand public et la gamme pro : les EliteBook sont excellents, surtout en reconditionné. |
+| **ASUS** | `Vivobook Go / 15` premier prix, `TUF` entrée de gamme pour coder (écrans ternes, autonomie faible) | **Zenbook**, **ExpertBook**, **ProArt** | Très bons châssis et écrans sur Zenbook/ExpertBook ; surveille la RAM soudée et le support Linux selon les modèles. |
+| **MSI** | `Thin`, `GF63`, `Cyborg`, `Katana` (charnières connues pour casser, ventilos bruyants, écrans médiocres, petite batterie) | **Prestige**, **Summit** (plus soignés) | Rarement le meilleur choix pour coder : rapport qualité/durabilité et support Linux en retrait par rapport à Lenovo/Dell. |
+| **Apple** | Modèles **8 Go de RAM** (soudée) et anciens MacBook Intel | **MacBook Air** et **MacBook Pro** Apple Silicon (M2/M3/M4 en **16 Go+**) | Finition, silence, écran et autonomie au top, mais aucune évolutivité et options RAM/SSD très chères. |
+| **Framework / Tuxedo / System76** | — (pas d'entrée de gamme low-cost) | **Framework 13 / 16**, **Tuxedo InfinityBook / Pulse**, **System76** | Pensés pour **Linux et la réparabilité**. Plus chers qu'un reconditionné, mais durables et évolutifs. |
+
+:::caution[Ce qu'il faut éviter, quelle que soit la marque]
+- **Les PC portables neufs à moins de 500 € en grande surface** : c'est presque toujours la zone des mauvais compromis (8 Go soudés, écran TN délavé, charnières collées au plastique, SSD minuscule). À ce prix, un **reconditionné professionnel** est largement au-dessus.
+- **Les marques « noname » ou ultra-low-cost rebadgées** : pas de suivi BIOS, pièces détachées introuvables (batterie, clavier), et compatibilité Linux aléatoire.
+- **Les PC « gamer » premier prix** (toutes marques confondues) : lourds, bruyants, mauvaise autonomie et pilotes NVIDIA hybrides pénibles sous Linux.
+:::
+
+## Quel budget ? Neuf ou reconditionné ?
+
+Un bon réflexe avant de sortir la carte bancaire : **un PC portable professionnel reconditionné de 3 ans vaut presque toujours mieux qu'un PC grand public neuf au même prix**. Les gammes pro (ThinkPad, Latitude, EliteBook) ont un meilleur châssis, un meilleur clavier, des composants souvent remplaçables et une excellente longévité.
+
+<Tabs>
+  <TabItem label="300 – 500 €">
+    **Le roi du rapport qualité/prix : le reconditionné professionnel.**
+
+    À ce budget, évite le neuf grand public (plastique fragile, 8 Go soudés, écran terne) et cherche plutôt un ancien PC d'entreprise en bon état (grade A ou B) avec **16 Go de RAM et SSD 512 Go** :
+
+    - **Lenovo ThinkPad T14 / T14s** (Gen 1, Gen 2 ou Gen 3, de préférence en version **AMD Ryzen 5/7 Pro** pour le silence et l'autonomie) ou **ThinkPad X13**.
+    - **Dell Latitude 5420 / 5430 / 7420**.
+    - **HP EliteBook 840 / 845** (G7 ou G8, la série 845 est en AMD Ryzen).
+
+    :::tip[Vérifications avant d'acheter un reconditionné]
+    Demande ou vérifie : l'état de la **batterie** (santé ≥ 80 %, ou prévois ~50 € pour la remplacer), la **définition de l'écran** (Full HD IPS obligatoire, évite les dalles HD 1366×768), la **disposition du clavier** (pas de stickers collés sur un clavier étranger) et l'absence de mot de passe **BIOS / Computrace**.
+    :::
+  </TabItem>
+  <TabItem label="700 – 1 100 €">
+    **Le point d'équilibre en neuf ou reconditionné récent.**
+
+    Tu accèdes à des machines modernes, légères, silencieuses et prêtes pour 5 ans :
+
+    - **Lenovo ThinkPad E14 / T14** récent ou **IdeaPad Pro 5** (en 16 ou 32 Go).
+    - **Apple MacBook Air (M2 / M3 / M4)** — **uniquement en version 16 Go minimum** (24 Go si promo ou reconditionné officiel Apple).
+    - **Framework Laptop 13** (version DIY pour économiser en apportant ta propre RAM/SSD) : entièrement réparable et évolutif, excellent support Linux.
+    - **Tuxedo** (InfinityBook / Pulse) : conçu pour Linux dès l'usine, RAM et SSD évolutifs.
+  </TabItem>
+  <TabItem label="1 200 € et plus">
+    **Confort longue durée, autonomie et grosses charges de travail.**
+
+    - **ThinkPad T14s / X1 Carbon / P14s** avec 32 Go de RAM et écran haute définition mat.
+    - **Framework Laptop 13 ou 16** bien configuré (32–64 Go de RAM, modules au choix).
+    - **Apple MacBook Pro 14"** (puce M3/M4 Pro, 24 à 36 Go de mémoire unifiée) : machine redoutable en autonomie, écran et performances brutes.
+    - **Tuxedo InfinityBook Pro / Stellaris** si tu veux une machine Linux puissante (avec ou sans GPU dédié).
+  </TabItem>
+</Tabs>
+
+:::note[Pense aux réductions étudiantes]
+Beaucoup de constructeurs (Lenovo Éducation, Apple Éducation, Dell, Framework parfois sur des lots) proposent **10 à 20 % de remise** avec une adresse étudiante. Et si tu es à l'aise avec Linux, acheter un PC **sans licence Windows** (FreeDOS ou Linux préinstallé) fait économiser 80 à 120 €.
+:::
+
+## Les pièges classiques à éviter
+
+:::caution[Ce qui fait regretter un achat au bout de 6 mois]
+- **Prendre 8 Go de RAM soudée** pour économiser 100–150 € : la machine sera vite limitée et impossible à faire évoluer.
+- **Acheter un PC « gamer » entrée de gamme pour coder** : c'est lourd, bruyant dès qu'on lance un navigateur, la batterie tient 2 h, le chargeur pèse une brique, et le GPU NVIDIA sur portable complique la vie sous Linux. Si tu veux vraiment jouer, un fixe + un petit portable léger est souvent un bien meilleur duo.
+- **Sacrifier l'écran et le clavier** pour un processeur légèrement plus gros : tu sentiras un mauvais écran chaque minute, mais presque jamais 15 % de temps de compilation en moins.
+- **Oublier l'ergonomie à la maison** : garder la tête penchée sur un 14 pouces toute la journée détruit la nuque. Garde 150–250 € de ton budget pour un **écran externe 24–27"**, un support pour surélever le portable et un clavier/souris externes.
+- **Ne pas vérifier la compatibilité Linux** sur un modèle très récent (Wi-Fi, son, veille, webcam) avant de commander.
+:::
+
+## Checklist avant de commander
+
+<Steps>
+
+1. **Définis ton usage réel** : 42 / C / web, Docker lourd, mobile, ou 3D / IA ? N'achète pas un GPU dédié « au cas où ».
+2. **Fixe ton minimum technique** : au moins **16 Go de RAM** (32 Go si budget confortable ou RAM soudée) et **512 Go de SSD NVMe**.
+3. **Vérifie l'ergonomie et la connectique** : écran IPS mat ≥ Full HD+ (16:10 si possible), clavier reconnu pour son confort, et au moins un port USB-C avec **Power Delivery + DisplayPort Alt Mode** (ou **USB4 / Thunderbolt**).
+4. **Valide l'OS et la réparabilité** : vérifie le support Linux du modèle exact si tu veux installer Linux, et regarde si la RAM, le SSD et la batterie sont remplaçables.
+5. **Compare neuf et reconditionné pro** : à prix égal, un ThinkPad ou Latitude pro récent surpasse souvent un portable grand public neuf.
+
+</Steps>
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard
+    title="Linux"
+    href="/linux/"
+    description="Une fois la machine choisie : prendre en main le terminal, Git et son environnement."
+  />
+  <LinkCard
+    title="Mon setup Arch"
+    href="/linux/setup-arch/"
+    description="Comment j'ai configuré mon poste sous Arch Linux (Niri, Kitty, fish, Neovim)."
+  />
+  <LinkCard
+    title="Mon kit d'indépendance numérique"
+    href="/ressources/independance-numerique/"
+    description="Les distributions Linux et les logiciels libres que j'utilise au quotidien."
+  />
+  <LinkCard
+    title="Guide de débogage"
+    href="/debogage/"
+    description="GDB, LLDB et Valgrind — y compris les spécificités Linux vs macOS."
+  />
+</CardGrid>

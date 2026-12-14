@@ -258,7 +258,7 @@ server.registerTool('list_sections', {
 
 const publishInput = {
   path: z.string().describe('Chemin de la note dans le vault, ex. "04_Conaissances/Programmation/C/ft_itoa.md"'),
-  section: z.string().describe('Dossier cible dans src/content/docs, ex. "c", "42", "debogage", "linux", "ressources"'),
+  section: z.string().describe('Dossier cible dans src/content/docs, ex. "c", "42", "debogage", "linux", "guide", "ressources"'),
   slug: z.string().optional().describe('Nom du fichier publié (par défaut : nom de la note slugifié)'),
   description: z.string().optional().describe('Description SEO de la page (sinon celle du frontmatter)'),
 };

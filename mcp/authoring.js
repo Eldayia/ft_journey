@@ -18,6 +18,7 @@ Site : https://camjouan.tech — « Mon parcours à 42, mes projets et ressource
 - \`c\` → « Programmation C » : fonctions, concepts, pièges
 - \`debogage\` → « Guide de débogage » : GDB, LLDB, Valgrind (introduction = index, puis une page par outil)
 - \`linux\` → « Linux » : outils, config, admin
+- \`guide\` → « Guide » : guides pratiques (achat matériel, choix d'outils)
 - \`ressources\` → « Ressources » : liens, fiches, cheat sheets
 Ordre dans la sidebar : \`sidebar.order\` (petit = haut). Libellé court : \`sidebar.label\`.
 
@@ -104,7 +105,7 @@ export function registerAuthoring(server, { VAULT, SITE, DOCS, inside, slugify, 
   server.registerTool('write_page', {
     description: 'Écrit une page complète (MDX) dans le site : frontmatter Starlight généré, imports de composants automatiques, [[liens]] et ![[images]] du vault résolus. Les pages rédigées ne sont jamais écrasées par sync_published. Lire page_guide avant la première utilisation.',
     inputSchema: {
-      section: z.string().describe('Dossier dans src/content/docs : "42", "c", "debogage", "linux", "ressources"… ("" pour la racine)'),
+      section: z.string().describe('Dossier dans src/content/docs : "42", "c", "debogage", "linux", "guide", "ressources"… ("" pour la racine)'),
       slug: z.string().describe('Nom du fichier, ex. "ft_itoa" ou "libft"'),
       title: z.string(),
       description: z.string().describe('Une phrase pour le SEO et les aperçus'),
@@ -173,7 +174,7 @@ export function registerAuthoring(server, { VAULT, SITE, DOCS, inside, slugify, 
     description: 'Rédige une page web complète pour ft_journey à partir de notes du vault.',
     argsSchema: {
       sujet: z.string().describe('Sujet de la page, ex. "ft_itoa" ou "projet Libft"'),
-      section: z.string().optional().describe('42 | c | debogage | linux | ressources'),
+      section: z.string().optional().describe('42 | c | debogage | linux | guide | ressources'),
     },
   }, ({ sujet, section }) => ({
     messages: [{

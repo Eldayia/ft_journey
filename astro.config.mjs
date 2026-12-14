@@ -50,6 +50,10 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'linux' } }],
         },
         {
+          label: 'Guide',
+          items: [{ autogenerate: { directory: 'guide' } }],
+        },
+        {
           label: 'Ressources',
           items: [{ autogenerate: { directory: 'ressources' } }],
         },

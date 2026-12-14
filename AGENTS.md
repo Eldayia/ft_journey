@@ -31,5 +31,5 @@ Deux modes :
 `list_sections` signale `stale: true` quand une note source a changé après la page.
 - Le vault est la source : ne jamais l'éditer depuis le site. Corriger la note puis `sync_published`.
 - Les pages publiées portent `vault_source` dans leur frontmatter ; ne pas le retirer.
-- Sections = dossiers de `src/content/docs` (`42`, `c`, `debogage`, `linux`, `ressources`), sidebar autogénérée.
+- Sections = dossiers de `src/content/docs` (`42`, `c`, `debogage`, `linux`, `guide`, `ressources`), sidebar autogénérée.
 - Pour enrichir la mise en page d'une page miroir, la recréer en page rédigée avec `write_page` (overwrite=true remplace le miroir).
