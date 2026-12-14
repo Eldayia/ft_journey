@@ -1,0 +1,178 @@
+---
+title: Choisir sa distribution Linux
+description: "Quelle distribution Linux choisir pour coder et au quotidien : comparatif Arch, CachyOS, Fedora, Linux Mint, Debian et NixOS, et pourquoi j'en déconseille certaines comme Ubuntu, Manjaro, Omarchy ou Kali en OS principal."
+sidebar:
+  order: 2
+  label: Choisir sa distro Linux
+ft_sources: []
+---
+
+import { Card, CardGrid, LinkCard, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Quand on veut installer Linux, le plus dur n'est souvent pas l'installation : c'est de choisir parmi des centaines de distributions qui se ressemblent toutes de loin. La bonne nouvelle, c'est que **sous le capot, elles partagent presque toutes le même noyau, les mêmes outils GNU et les mêmes logiciels** : ton compilateur, Git, Neovim, Docker ou ton navigateur fonctionnent pareil partout.
+
+Ce qui change vraiment, ce sont **trois choses** : la fréquence des mises à jour, le gestionnaire de paquets, et la philosophie du projet. Cette page fait le tri entre les distributions que je recommande, celles que je déconseille, et comment choisir sans tomber dans le *distro-hopping* sans fin.
+
+## Comprendre les 3 critères qui comptent
+
+<CardGrid>
+  <Card title="Cycle de mises à jour" icon="rocket">
+    **Fixe / Stable** (Debian, Mint) : rien ne bouge pendant des mois ou des années, ultra prévisible. **Intermédiaire** (Fedora) : tous les 6 mois, frais et fiable. **Rolling release** (Arch, CachyOS) : mises à jour en continu, toujours les dernières versions.
+  </Card>
+  <Card title="Clé en main vs sur mesure" icon="setting">
+    Certaines arrivent avec un bureau complet prêt en 10 minutes (Mint, Fedora, CachyOS). D'autres te laissent tout assembler toi-même (Arch, NixOS) : plus long au début, mais tu sais exactement ce qui tourne sur ta machine.
+  </Card>
+  <Card title="Écosystème de paquets" icon="document">
+    `apt` (.deb), `dnf` (.rpm), `pacman` + AUR, Nix, et **Flatpak** pour les applications graphiques isolées. La richesse des dépôts évite de compiler à la main ou de télécharger des binaires douteux.
+  </Card>
+  <Card title="Philosophie et confiance" icon="approve-check">
+    Une distribution, c'est aussi un éditeur ou une communauté à qui tu confies tes mises à jour. Télémétrie, formats imposés, bloatware ou maintenance hasardeuse sont de vraies raisons de passer son chemin.
+  </Card>
+</CardGrid>
+
+:::tip[Ne confonds pas distribution et bureau]
+L'apparence (barre des tâches, fenêtres, menus) vient de l'**environnement de bureau** (GNOME, KDE Plasma, Cinnamon…) ou du **compositeur Wayland** (Niri, Hyprland, Sway), pas de la distribution. Tu peux avoir exactement le même bureau sur Fedora, Debian ou Arch.
+:::
+
+## En un coup d'œil : laquelle choisir ?
+
+| Ton profil | Distribution conseillée | Alternative solide |
+| --- | --- | --- |
+| **Je viens de Windows, je veux que ça marche tout de suite** | **Linux Mint** | **Fedora** (KDE ou Workstation) |
+| **Je veux un système moderne et fiable pour coder sans tout bricoler** | **Fedora** | **openSUSE Tumbleweed** |
+| **Je veux la base Arch sans tout installer à la main** | **CachyOS** | **EndeavourOS** |
+| **Je veux tout comprendre et construire mon système pièce par pièce** | **Arch Linux** | **NixOS** |
+| **Je veux une stabilité absolue (serveur, VM, machine tranquille)** | **Debian** | **Linux Mint (LMDE)** |
+| **Je veux une configuration 100 % reproductible versionnée avec Git** | **NixOS** | **Arch Linux** + dotfiles |
+
+## Les distributions que je recommande
+
+### Linux Mint — Le meilleur point d'entrée
+
+Si tu n'as jamais utilisé Linux ou que tu viens de Windows et veux une machine prête immédiatement, **Linux Mint** (avec son bureau **Cinnamon**) est la valeur la plus sûre.
+
+- **Points forts** : interface familière, pilotes matériels faciles à installer, gestionnaire de mises à jour clair, **Flatpak** intégré d'office, et **pas de Snap imposé** contrairement à Ubuntu.
+- **À savoir** : la version classique repose sur Ubuntu LTS (nettoyée des choix pénibles de Canonical) ; la variante **LMDE** (*Linux Mint Debian Edition*) repose directement sur Debian. Les paquets système sont un peu plus anciens que sur Fedora ou Arch — rarement gênant pour débuter, sauf sur un PC tout juste sorti.
+
+### Fedora — Le meilleur équilibre pour coder
+
+**Fedora** est probablement la meilleure recommandation « par défaut » aujourd'hui pour un développeur qui veut un poste moderne, propre et fiable sans passer son week-end à configurer son OS.
+
+- **Points forts** : noyau et outils de développement très récents (excellent support du matériel neuf), mises à jour propres tous les 6 mois, Wayland et PipeWire intégrés aux petits oignons, SELinux actif par défaut, gestionnaire `dnf` rapide et clair.
+- **Variantes** : **Fedora Workstation** (GNOME), **Fedora KDE Plasma** (très proche de Windows, ultra configurable), ou les éditions atomiques (**Silverblue / Kinoite**) si tu veux un système immuable difficile à casser.
+- **À savoir** : pour certains codecs multimédias ou pilotes propriétaires (NVIDIA), il faut activer les dépôts **RPM Fusion** après l'installation (en quelques clics ou commandes).
+
+### Arch Linux — Le contrôle total
+
+C'est ce que j'utilise au quotidien (voir [Mon setup Arch](/linux/setup-arch/)). **Arch** arrive avec le strict minimum : pas de bureau, pas d'applications imposées, pas de télémétrie. Tu installes uniquement ce dont tu as besoin.
+
+- **Points forts** : *rolling release* (toujours les derniers noyaux, compilateurs et outils), gestionnaire **`pacman`** ultra rapide, l'**AUR** qui donne accès à presque tous les logiciels existants, et l'[Arch Wiki](https://wiki.archlinux.org/), la meilleure documentation Linux du web.
+- **À savoir** : demande de lire la doc et d'assumer la maintenance. Je conseille fortement de l'installer avec **Btrfs + Snapper** : si une mise à jour pose problème, tu redémarres sur l'instantané d'avant en 5 secondes.
+
+### CachyOS — Arch clé en main (et optimisé)
+
+Si tu veux profiter d'Arch (rolling release, `pacman`, AUR, fraîcheur des paquets) **sans passer par l'installation manuelle**, regarde **[CachyOS](https://cachyos.org)** (ou [EndeavourOS](https://endeavouros.com) dans un esprit encore plus minimal).
+
+- **Points forts** : installateur graphique simple, choix libre du bureau ou du compositeur dès l'installation, configuration Btrfs + snapshots prête à l'emploi, noyau et paquets compilés avec optimisations pour les CPU modernes (`x86-64-v3` / `v4`), tout en restant **100 % compatible** avec les dépôts Arch et l'AUR.
+- **À savoir** : cela reste une base Arch (*rolling release*). Il faut garder de bons réflexes lors des mises à jour et lire les annonces importantes d'Arch de temps en temps.
+
+### Debian — La référence en stabilité
+
+**[Debian](https://www.debian.org)** est l'un des plus anciens projets communautaires du logiciel libre, totalement indépendant d'une entreprise commerciale. C'est la base sur laquelle reposent Ubuntu, Mint, Kali et des dizaines d'autres distributions.
+
+- **Points forts** : stabilité exemplaire, zéro surprise lors des mises à jour, très légère, excellente sur **serveur**, en **VM** ou sur une machine de travail qu'on veut oublier pendant deux ans.
+- **À savoir** : les paquets de Debian `Stable` sont volontairement figés et peuvent paraître datés pour certains outils récents ou pour un PC portable tout neuf (carte Wi-Fi ou GPU très récent). Tu peux compenser en partie avec les **backports** et **Flatpak** pour les apps graphiques.
+
+### NixOS — Le système déclaratif et reproductible
+
+**[NixOS](https://nixos.org)** fonctionne différemment de toutes les autres distributions : tout ton système (paquets, services, pilotes, utilisateurs, dotfiles via Home Manager) est décrit dans des fichiers de configuration.
+
+- **Points forts** : configuration **versionnée avec Git** et reproductible à l'identique sur plusieurs machines ; chaque modification crée une nouvelle **génération** avec retour arrière instantané au démarrage si quelque chose casse ; `nix shell` permet d'essayer un outil sans l'installer.
+- **À savoir** : la courbe d'apprentissage est raide (le langage Nix et l'organisation non standard des chemins demandent un vrai temps d'adaptation). À envisager une fois déjà à l'aise avec Linux.
+
+:::note[Mention honorable : openSUSE Tumbleweed]
+Si tu veux une *rolling release* testée automatiquement avant chaque publication de paquets (via openQA) et livrée d'office avec **Btrfs + Snapper** pour les retours arrière, [openSUSE Tumbleweed](https://get.opensuse.org/tumbleweed/) est une excellente alternative à Arch et Fedora.
+:::
+
+## Les distributions que je déconseille
+
+Tout le monde n'a pas les mêmes critères, mais voici les distributions que j'évite de recommander — et pourquoi.
+
+<Tabs>
+  <TabItem label="Ubuntu">
+    Ubuntu a longtemps été le réflexe automatique pour débuter, mais les choix de **Canonical** l'ont rendue beaucoup moins intéressante aujourd'hui que **Linux Mint** ou **Fedora** :
+
+    - **Snap imposé de force** : même quand tu installes un paquet avec `apt` (comme `firefox` ou `chromium`), Ubuntu installe silencieusement un paquet Snap. Le format est plus lourd au démarrage, multiplie les montages boucle (`loop`), et son magasin côté serveur reste **propriétaire** et contrôlé uniquement par Canonical.
+    - **Publicité et télémétrie** : messages promotionnels pour *Ubuntu Pro* directement dans les sorties d'`apt` ou du terminal, collecte de données proposée par défaut à l'installation.
+    - **Plus lourde qu'avant** sans avantage décisif face à ses alternatives.
+
+    **À la place :** **Linux Mint** (même simplicité, sans Snap) ou **Fedora** (plus propre, plus à jour, vrai écosystème Flatpak).
+  </TabItem>
+  <TabItem label="Omarchy">
+    [Omarchy](https://omarchy.org) est une surcouche Arch + Hyprland très médiatisée. Comme je l'explique dans [Mon kit d'indépendance numérique](/ressources/independance-numerique/), je ne la recommande pas :
+
+    - **Son créateur** (DHH) a pris publiquement des positions politiques problématiques que je ne souhaite pas soutenir.
+    - **L'IA poussée partout** : outils et raccourcis vers des services d'IA intégrés d'office, là où l'utilisateur devrait choisir ce qui tourne sur sa machine et où partent ses données.
+    - **Manque de maîtrise et de transparence** : on installe une pile complète de scripts et de réglages dont on ne contrôle ni le détail ni les choix de sécurité.
+    - **Bloatware et web apps préinstallés** : c'est l'exact opposé de la philosophie d'Arch, où l'on installe uniquement ce dont on a besoin.
+
+    **À la place :** **Arch Linux** ou **CachyOS** avec un compositeur Wayland (Niri ou Hyprland) et un shell modulaire comme **DMS** ou **Noctalia** que tu maîtrises.
+  </TabItem>
+  <TabItem label="Manjaro">
+    Souvent conseillée comme « l'Arch facile », **Manjaro** pose régulièrement plus de problèmes qu'Arch elle-même :
+
+    - **Incompatibilités avec l'AUR** : Manjaro retarde les paquets des dépôts Arch d'environ deux semaines pour les « stabiliser », mais l'AUR suit Arch en temps réel. Résultat : dépendances décalées et casses fréquentes dès qu'on utilise l'AUR.
+    - **Historique de maintenance inquiétant** : certificats SSL du site expirés plusieurs fois, paquets cassés, et choix de gestion contestés par la communauté.
+
+    **À la place :** **CachyOS** ou **EndeavourOS** — aussi simples à installer, mais branchées directement sur les vrais dépôts Arch.
+  </TabItem>
+  <TabItem label="Kali / Parrot (en OS principal)">
+    **Kali Linux** et **Parrot Security** sont d'excellents outils de pentest, mais **de mauvaises distributions pour le quotidien** :
+
+    - Elles sont conçues comme des boîtes à outils jetables pour des labs et CTF, pas pour héberger tes mails, tes mots de passe, tes documents et ton environnement de dev.
+    - Certaines configurations par défaut privilégient les tests offensifs plutôt que la robustesse ou le confort d'un poste de travail classique.
+
+    **À la place :** garde un OS principal propre (Fedora, Mint, Arch, Debian…) et lance **Kali dans une machine virtuelle** (voir le guide [Kali Linux : installation et utilisation](/ressources/kali-linux/)).
+  </TabItem>
+</Tabs>
+
+:::caution[Méfie-toi aussi des distributions « vitrine »]
+On voit régulièrement passer des distributions ultra-personnalisées maintenues par une ou deux personnes, vendues pour leur thème spectaculaire ou leurs promesses marketing. Elles risquent d'être abandonnées du jour au lendemain ou de casser à la première grosse mise à jour. Pour un poste de travail, appuie-toi toujours sur une **base solide et vivante** (Debian, Fedora, Arch, openSUSE, NixOS) — tu pourras toujours installer le thème ou le bureau de ton choix par-dessus.
+:::
+
+## Comment trancher en 5 minutes
+
+<Steps>
+
+1. **Évalue ton envie de mettre les mains dedans.** Tu veux coder tout de suite sans administrer ton OS ? Choisis **Linux Mint** ou **Fedora**. Tu veux apprendre comment Linux fonctionne en profondeur ? Pars sur **CachyOS** ou **Arch Linux**.
+2. **Regarde l'âge de ton PC.** Sur un PC portable très récent (sorti dans l'année), privilégie un noyau à jour (**Fedora**, **CachyOS**, **Arch**) plutôt que Debian Stable. Sur un PC plus ancien, **Debian** ou **Linux Mint** tourneront impeccablement.
+3. **Teste en Live USB (ou en VM) avant d'effacer quoi que ce soit.** La plupart des distributions démarrent directement depuis une clé USB : vérifie en 5 minutes que le **Wi-Fi**, le **son**, la **luminosité**, le **Bluetooth** et le **pavé tactile** fonctionnent.
+4. **Choisis ton bureau sereinement.** GNOME (épuré, orienté clavier/gestes), KDE Plasma (complet, familier si tu viens de Windows), Cinnamon (simple et classique), ou un compositeur en tuiles (Niri, Hyprland, Sway) une fois que tu es à l'aise.
+5. **Installe, sauvegarde, et arrête de changer toutes les semaines.** Une fois ton système stable, consacre ton temps à tes projets plutôt qu'à tester une douzième distribution.
+
+</Steps>
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard
+    title="Guide d'achat PC pour coder"
+    href="/guide/achat-pc/"
+    description="Choisir un PC compatible Linux sans mauvaise surprise (Wi-Fi, GPU, USB-C, gammes pro)."
+  />
+  <LinkCard
+    title="Linux à 42"
+    href="/linux/"
+    description="Guide de survie du shell, Git au quotidien et prise en main du terminal."
+  />
+  <LinkCard
+    title="Mon setup Arch"
+    href="/linux/setup-arch/"
+    description="Un exemple concret de poste Arch avec Niri, DMS, Kitty, fish, Neovim et Btrfs + Snapper."
+  />
+  <LinkCard
+    title="Mon kit d'indépendance numérique"
+    href="/ressources/independance-numerique/"
+    description="Pourquoi je privilégie les logiciels libres et ce que j'utilise au quotidien."
+  />
+</CardGrid>
