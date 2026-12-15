@@ -23,7 +23,7 @@ import { Badge, CardGrid, LinkCard, Steps, FileTree } from '@astrojs/starlight/c
 
 `get_next_line` (GNL pour les intimes) est le projet qui suit ft_printf : écrire une fonction qui renvoie **une ligne** d'un fichier à chaque appel. Je l'ai commencé le 3 décembre 2026, le jour où ft_printf a été validé. Le sujet tient en une phrase, mais il oblige à penser à trois choses que les projets précédents évitaient : `read` et ses trois types de retour, une variable `static` qui survit entre les appels, et le suivi de **chaque** allocation, y compris sur les chemins d'erreur.
 
-<Badge text="En cours — code en place, phase de débogage (au 15/12/2026)" variant="caution" />
+<Badge text="En cours — tous les tests passent, reste la Norme et les chemins d'erreur (au 15/12/2026)" variant="caution" />
 
 Cette page suit le projet au fil de l'eau : elle sera complétée jusqu'à l'évaluation.
 
@@ -116,7 +116,7 @@ Un `char *` donne accès aux caractères ; un `char **` permet à la fonction d'
   - get_next_line.c — `get_next_line` et la boucle de lecture `gnl_fill` (`static`)
   - get_next_line_utils.c — `gnl_len`, `gnl_find_newline`, `gnl_join`, `gnl_extract`, `gnl_rest`
 - tests/
-  - main.c — affiche chaque ligne renvoyée sur stdout
+  - main.c — affiche chaque retour, numéroté, `\n` et `NULL` compris
   - files/ — un fichier par cas limite
 </FileTree>
 
@@ -142,74 +142,110 @@ Le découpage des fonctions suit le déroulé ci-dessus :
 3. **9 décembre — pause exam.** Premier exam validé ; GNL devient le prochain objectif.
 4. **10 décembre — le banc de test.** Le `main` de test, le Makefile local et les fichiers de cas limites sont prêts avant le code.
 5. **14 décembre — la structure.** Toutes les fonctions sont écrites et le projet compile.
-6. **15 décembre — débogage.** Premier passage des tests… et premiers vrais bugs. C'est l'étape en cours.
+6. **15 décembre, matin — premiers tests.** Rien ne s'affiche sur un fichier, et une seule ligne sur l'entrée standard.
+7. **15 décembre, après-midi — corrections.** Cinq bugs corrigés un par un (détail ci-dessous). Tous les fichiers de test passent, pour toutes les tailles de buffer, sans fuite.
+8. **Prochaine étape — la Norme et les erreurs.** Deux fonctions trop longues, le header à protéger, et les chemins d'échec de `malloc` à reprendre.
 
 </Steps>
 
 L'échéance du projet est fixée au 21 janvier 2027.
 
-## Ce que le débogage m'apprend
+## Ce que le débogage m'a appris
 
-Le premier lancement du banc a été parlant : **rien** ne s'affiche quand on lui passe un fichier, et sur l'entrée standard seule la première ligne sort.
+Le premier lancement du banc a été parlant : **rien** ne s'affichait quand on lui passait un fichier, et sur l'entrée standard seule la première ligne sortait.
 
 ```sh
 ./test_gnl tests/files/basic.txt     # attendu : abc / d → rien
 printf 'a\nb\n' | ./test_gnl          # attendu : a / b   → seulement a
 ```
 
-En remontant les symptômes un par un, voici ce que j'ai trouvé. Je laisse les corrections en prose : c'est exactement le genre de bug qu'il vaut mieux trouver soi-même.
+En remontant les symptômes un par un, j'ai trouvé cinq bugs. Pour chacun : la cause, puis ce que j'ai modifié. Le code corrigé reste en prose : c'est exactement le genre de bug qu'il vaut mieux trouver soi-même.
 
-### Un test de `fd` trop strict
+### 1. Un test de `fd` trop strict
 
-```c title="get_next_line.c (extrait)"
+```c title="get_next_line.c (avant)"
 	if (fd < 0 || fd > 2 || BUFFER_SIZE < 1)
 		return (NULL);
 ```
 
-`fd > 2` rejette tout ce qui n'est pas l'entrée standard, la sortie standard ou la sortie d'erreur… donc tous les fichiers ouverts avec `open` (qui commencent à 3). C'est le « rien ne s'affiche ». Un fd trop grand ou fermé n'a pas besoin d'être filtré à la main : `read` renverra -1, et c'est ce cas-là qu'il faut gérer.
+**Le problème.** `fd > 2` rejetait tout ce qui n'est pas l'entrée standard, la sortie standard ou la sortie d'erreur… donc tous les fichiers ouverts avec `open`, dont le fd commence à 3. C'était le « rien ne s'affiche ».
 
-### Le `\0` une case trop loin
+**Ce que j'ai changé.** J'ai supprimé `fd > 2`. Un fd trop grand ou fermé n'a pas besoin d'être filtré à la main : `read` renvoie -1, et c'est ce cas qu'il faut gérer.
 
-```c title="get_next_line.c (extrait)" {3}
-		len = read(fd, buffer, BUFFER_SIZE);
-		/* … */
-		buffer[len + 1] = 0;
+### 2. Le `\0` une case trop loin
+
+```diff lang="c" title="get_next_line.c"
+-		buffer[len + 1] = 0;
++		buffer[len] = 0;
 ```
 
-Le dernier octet lu est à l'indice `len - 1` : le terminateur va à l'indice `len`. Avec `len + 1`, la case `len` contient ce qui traînait d'une lecture précédente, et quand `len == BUFFER_SIZE` on écrit **hors** des `BUFFER_SIZE + 1` octets alloués. Ce genre d'erreur ne plante pas forcément : c'est `make SANITIZE=1` (AddressSanitizer) qui la signale à coup sûr.
+**Le problème.** Le dernier octet lu est à l'indice `len - 1`, donc le terminateur va à l'indice `len`. Avec `len + 1`, la case `len` contenait un reste d'une lecture précédente. Et quand `len == BUFFER_SIZE`, on écrivait **hors** des `BUFFER_SIZE + 1` octets alloués. Ce genre d'erreur ne plante pas forcément : c'est `make SANITIZE=1` (AddressSanitizer) qui la signale à coup sûr.
 
-### Une réserve écrasée à chaque tour
+### 3. Une réserve écrasée à chaque tour
 
-Dans la boucle de lecture, j'alloue une nouvelle zone directement dans `*stash` juste avant de concaténer. Deux problèmes d'un coup : l'ancien contenu de la réserve est **perdu** (et jamais libéré, donc une fuite), et la concaténation lit ensuite une zone fraîchement allouée, donc non initialisée. La réserve n'a pas besoin d'être allouée à cet endroit : c'est la fonction de concaténation qui crée la nouvelle zone. Par contre, elle doit savoir gérer une réserve encore `NULL` au tout premier appel.
+**Le problème.** Dans la boucle de lecture, j'allouais une nouvelle zone directement dans `*stash` juste avant de concaténer. Ça cassait deux choses : l'ancien contenu de la réserve était **perdu** (et jamais libéré, donc une fuite), et la concaténation lisait ensuite une zone tout juste allouée, donc non initialisée. C'est pour ça que seule la première ligne sortait.
 
-### EOF traité comme une erreur
+**Ce que j'ai changé.**
+- La réserve n'est plus allouée à chaque tour. C'est `gnl_join` qui crée la nouvelle zone, à chaque lecture.
+- Au tout premier appel, quand la réserve vaut encore `NULL`, je l'initialise une seule fois en chaîne vide.
+- Avant chaque `read`, la boucle regarde si la réserve contient **déjà** un `\n`. Si oui, elle rend la ligne sans relire. C'est le cas de l'appel 2 dans l'exemple `ab\ncd\nef` plus haut.
+- `gnl_find_newline` accepte maintenant un pointeur `NULL` et renvoie -1 dans ce cas.
 
-```c title="get_next_line.c (extrait)"
+### 4. EOF traité comme une erreur
+
+```c title="get_next_line.c (avant)"
 		if (len <= 0)
 			return (NULL);
 ```
 
-Le même `return` sert pour `0` (EOF) et `-1` (erreur). Or à EOF, la réserve peut encore contenir une dernière ligne sans `\n` (`no_newline.txt`) : il faut la rendre, pas renvoyer `NULL`. Et dans les deux cas, ce `return` quitte la fonction **sans libérer le buffer**. C'est le piège que je notais dès le plan : chaque sortie de la boucle de lecture doit libérer le buffer.
+**Le problème.** Le même `return` servait pour `0` (EOF) et `-1` (erreur). Or à EOF, la réserve peut encore contenir une dernière ligne sans `\n` (`no_newline.txt`) : il faut la rendre, pas renvoyer `NULL`. Et dans les deux cas, ce `return` quittait la fonction **sans libérer le buffer**.
 
-### Des allocations huit fois trop grandes
+**Ce que j'ai changé.**
+- Le buffer est libéré avant toute sortie de la boucle.
+- Si la réserve n'est pas vide, son contenu est rendu comme dernière ligne. Sinon, la fonction renvoie `NULL`.
+- Côté `get_next_line`, quand aucune ligne ne revient, la réserve est libérée et remise à `NULL`. L'appel suivant repart donc d'un état propre.
+- `gnl_rest` libère la réserve et renvoie `NULL` quand il n'y a plus de `\n` à dépasser, c'est-à-dire après la dernière ligne.
 
-Plusieurs `malloc` utilisent `sizeof(char *)` au lieu de `sizeof(char)`. Un pointeur fait 8 octets, un caractère 1 : la mémoire allouée est huit fois trop grande. Ça ne fait rien planter, ce qui le rend difficile à repérer, mais c'est faux, et un correcteur le verra. Au passage, aucun de ces `malloc` n'est vérifié avant utilisation.
+### 5. Des allocations huit fois trop grandes
 
-### La liste qui reste
+**Le problème.** Plusieurs `malloc` utilisaient `sizeof(char *)` au lieu de `sizeof(char)`. Un pointeur fait 8 octets, un caractère 1 : la mémoire allouée était huit fois trop grande. Rien ne plante, ce qui rend l'erreur difficile à repérer, mais c'est faux.
 
-- Le header n'a pas encore de garde d'inclusion (`#ifndef GET_NEXT_LINE_H`).
-- Que se passe-t-il pour la réserve quand la dernière ligne a été rendue ? Elle doit finir à `NULL`, pas en chaîne vide allouée.
-- Vérifier chaque `malloc` et nettoyer sur chaque chemin d'erreur.
+**Ce que j'ai changé.** Dans `gnl_join`, la taille est maintenant `sizeof(char)` multiplié par la longueur **totale**, `\0` compris, et le résultat du `malloc` est vérifié. J'ai aussi ajouté une vérification dans `gnl_rest`.
 
 :::note[Ce que ça me montre]
-Écrire toutes les fonctions d'un coup puis tester a été rapide… et a empilé les bugs. Pour la suite, je corrige un symptôme à la fois et je relance le banc complet après chaque correction.
+Écrire toutes les fonctions d'un coup puis tester a été rapide… et a empilé les bugs. Les corriger un par un, en relançant le banc complet après chaque correction, a été bien plus efficace : chaque symptôme menait à une seule cause.
 :::
+
+### Ce qui reste à corriger
+
+Les tests passent, mais le projet n'est pas encore rendable :
+
+| Point | Détail |
+|---|---|
+| Norminette | `gnl_fill` et `gnl_rest` dépassent 25 lignes ; il faut les découper. |
+| Header | Il manque la protection `#ifndef GET_NEXT_LINE_H` / `# define` / `#endif` autour du contenu. |
+| `sizeof(char *)` | Il en reste un dans `gnl_extract` et un dans `gnl_rest`. Le `malloc` de `gnl_extract` n'est pas vérifié non plus. |
+| Échec de `malloc` | Si l'allocation de `gnl_join` échoue, l'ancienne réserve n'est pas libérée et la boucle continue. Même chose pour le buffer si l'initialisation de la réserve échoue. |
+| Erreur de `read` | `-1` est encore traité comme EOF : s'il reste des données dans la réserve, elles sont rendues au lieu de `NULL`. Le sujet demande `NULL` en cas d'erreur. |
+| `gnl_len` | Elle renvoie maintenant -1 pour `NULL`. Ça marche, mais il faut s'en souvenir partout où on additionne des longueurs. |
 
 ## Comment je teste
 
 ### Le banc
 
-`tests/main.c` ouvre le fichier passé en argument (ou lit l'entrée standard), appelle `get_next_line` en boucle, affiche chaque ligne avec `fputs` et la libère. La sortie reconstituée doit donc être **identique octet par octet** au fichier d'origine, ce que `cmp` vérifie.
+`tests/main.c` ouvre le fichier passé en argument (ou lit l'entrée standard), appelle `get_next_line` jusqu'à `NULL`, et affiche **chaque retour** sur une ligne numérotée. Les `\n` sont rendus visibles, et le `NULL` final est affiché aussi :
+
+```sh
+./test_gnl tests/files/no_newline.txt
+```
+
+```txt
+[1] "abc\n"
+[2] "def"
+[3] (NULL)
+```
+
+Avec ce format, on voit tout de suite où la ligne a été coupée, si le `\n` est bien inclus, et si le `NULL` arrive au bon moment. C'est ce qui manquait à ma première version du banc, qui recopiait simplement les lignes.
 
 ### Un fichier par cas limite
 
@@ -225,31 +261,34 @@ Plusieurs `malloc` utilisent `sizeof(char *)` au lieu de `sizeof(char)`. Un poin
 
 ### Toutes les tailles de buffer
 
-La boucle suivante (en fish) recompile avec plusieurs `BUFFER_SIZE` et compare la sortie de chaque fichier à l'original :
+Pour comparer octet par octet, il faut un second `main` minimal (`tests/cat.c`) qui recopie les lignes sans rien ajouter (`fputs` puis `free`, jusqu'à `NULL`). La sortie doit alors être **identique** au fichier, ce que `cmp` vérifie. La boucle suivante (en fish) recompile avec plusieurs `BUFFER_SIZE`, sous sanitizers :
 
 ```fish
-for size in 1 2 4 42 256 9999 10000000
-    cc -Wall -Wextra -Werror -g -D BUFFER_SIZE=$size \
-        repo/get_next_line.c repo/get_next_line_utils.c tests/main.c -o test_gnl
+for size in 1 2 4 5 42 256 9999 10000000
+    cc -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+        -D BUFFER_SIZE=$size -I repo \
+        repo/get_next_line.c repo/get_next_line_utils.c tests/cat.c -o gnl_cat
     or break
 
     for file in tests/files/*.txt
-        ./test_gnl "$file" > .gnl-actual
+        ./gnl_cat "$file" > .gnl-actual
         and cmp "$file" .gnl-actual
         or echo "Échec avec BUFFER_SIZE=$size sur $file"
     end
 end
-rm -f .gnl-actual
+rm -f .gnl-actual gnl_cat
 ```
 
 `BUFFER_SIZE=1` est le cas le plus révélateur : chaque caractère demande un `read`, donc chaque frontière de bloc est testée.
+
+**Résultat au 15/12 :** tous les fichiers et un pipe passent, pour les huit tailles, sans erreur des sanitizers.
 
 ### Les entrées qui ne sont pas des fichiers
 
 ```sh
 printf 'Bonjour\nSalut\nFin' | ./test_gnl   # un pipe
 ./test_gnl < tests/files/basic.txt          # une redirection
-./test_gnl < /dev/null                      # une entrée vide
+./test_gnl < /dev/null                      # une entrée vide → [1] (NULL)
 ./test_gnl                                  # au clavier, Ctrl+D pour finir
 ```
 
@@ -262,14 +301,22 @@ make re SANITIZE=1        # AddressSanitizer + UBSan
 valgrind --leak-check=full --show-leak-kinds=all ./test_gnl tests/files/no_newline.txt
 ```
 
-Une fonction qui alloue à chaque appel et garde un état entre les appels est un nid à fuites : Valgrind passe après chaque correction. Pour l'utiliser, voir la page [Valgrind](/debogage/valgrind/) du guide de débogage.
+Une fonction qui alloue à chaque appel et garde un état entre les appels est un nid à fuites : Valgrind passe après chaque correction. Au 15/12, il ne signale aucune fuite sur les fichiers de test. Les chemins d'échec de `malloc` restent à tester à part. Pour utiliser Valgrind, voir la page [Valgrind](/debogage/valgrind/) du guide de débogage.
+
+### La Norminette
+
+```sh
+norminette repo/
+```
+
+Elle signale encore deux fonctions de plus de 25 lignes et un header non protégé : c'est la prochaine étape.
 
 ## Ce qu'il reste à faire
 
-- Corriger les bugs ci-dessus, un par un, en relançant le banc à chaque fois.
-- Faire passer tous les fichiers de test pour toutes les tailles de buffer, sans fuite.
+- Découper `gnl_fill` et `gnl_rest` pour la Norme, et protéger le header.
+- Corriger les derniers `sizeof(char *)` et vérifier chaque `malloc`.
+- Distinguer l'erreur de `read` (`-1` → `NULL`) de la fin de fichier.
 - Tester les erreurs : `fd = -1`, fd fermé, `BUFFER_SIZE=0`, échec d'un `malloc`.
-- Passer la Norminette (25 lignes par fonction, 5 fonctions par fichier).
 - Écrire le `README.md` : description, compilation, ressources, et justification de l'algorithme.
 - Préparer l'évaluation : savoir tracer trois appels sur `ab\ncd\nef` à la main, et expliquer ce que devient chaque pointeur si une allocation échoue.
 
