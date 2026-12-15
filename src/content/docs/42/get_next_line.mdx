@@ -1,0 +1,283 @@
+---
+title: get_next_line, lire une ligne à la fois
+description: "Get_next_line, troisième projet du tronc commun 42 : lire un
+  fichier ligne par ligne avec read, BUFFER_SIZE et une réserve static. Mon
+  avancement et ce que le débogage m'apprend."
+sidebar:
+  order: 3
+  label: get_next_line
+  badge:
+    text: En cours
+    variant: caution
+ft_sources:
+  - 03_Projects/42/02_Common-Core/Milestone 02/02_get_next_line/get_next_line.md
+  - 04_Knowledge/Programmation/C/Courses/Lecture par buffers et variable
+    static.md
+  - 02_Journal/2026-12-03.md
+  - 02_Journal/2026-12-07.md
+  - 02_Journal/2026-12-09.md
+  - 01_Inbox/2026-12-14.md
+---
+
+import { Badge, CardGrid, LinkCard, Steps, FileTree } from '@astrojs/starlight/components';
+
+`get_next_line` (GNL pour les intimes) est le projet qui suit ft_printf : écrire une fonction qui renvoie **une ligne** d'un fichier à chaque appel. Je l'ai commencé le 3 décembre 2026, le jour où ft_printf a été validé. Le sujet tient en une phrase, mais il oblige à penser à trois choses que les projets précédents évitaient : `read` et ses trois types de retour, une variable `static` qui survit entre les appels, et le suivi de **chaque** allocation, y compris sur les chemins d'erreur.
+
+<Badge text="En cours — code en place, phase de débogage (au 15/12/2026)" variant="caution" />
+
+Cette page suit le projet au fil de l'eau : elle sera complétée jusqu'à l'évaluation.
+
+## Le projet
+
+Le prototype est imposé :
+
+```c title="get_next_line.h"
+char	*get_next_line(int fd);
+```
+
+| Point | Attendu |
+|---|---|
+| Ligne renvoyée | Une chaîne allouée, terminée par `\0`, **avec** le `\n` s'il y en a un. C'est l'appelant qui fait `free`. |
+| Dernière ligne | Peut ne pas finir par `\n` : on la renvoie quand même. |
+| Fin de lecture | `NULL` quand tout a été rendu. Un fichier vide donne `NULL` dès le premier appel. |
+| Erreur | `NULL`, sans fuite. |
+| Entrées | Fichiers, entrée standard, pipes. |
+| Fonctions autorisées | `read`, `malloc`, `free`. Libft, `lseek` et variables globales sont interdits. |
+| Compilation | `-Wall -Wextra -Werror`, avec et sans `-D BUFFER_SIZE=n`. |
+| À rendre | `get_next_line.c`, `get_next_line_utils.c`, `get_next_line.h`, `README.md`. |
+
+`BUFFER_SIZE` est fixé à la compilation : c'est le nombre d'octets demandés à **chaque** appel de `read`. Le correcteur peut compiler avec `BUFFER_SIZE=1` comme avec `BUFFER_SIZE=10000000` : le code doit fonctionner dans les deux cas.
+
+## Ce qu'il faut comprendre avant de coder
+
+### Les trois retours de `read`
+
+Ma première journée sur le projet a servi uniquement à jouer avec `read`. Tout le reste en découle :
+
+| Retour de `read(fd, buffer, BUFFER_SIZE)` | Sens | Que faire |
+|---|---|---|
+| `> 0` | Nombre d'octets **réellement** lus (peut être inférieur à `BUFFER_SIZE`) | Ajouter exactement ces octets à la réserve |
+| `0` | Fin du fichier (EOF) | Rendre ce qui reste dans la réserve, s'il reste quelque chose |
+| `-1` | Erreur (fd invalide, fd fermé…) | Tout libérer, renvoyer `NULL` |
+
+:::caution[Le buffer n'est pas une chaîne]
+`read` remplit des octets, il n'ajoute pas de `\0`. Pour traiter le buffer comme une chaîne, il faut écrire soi-même le terminateur **à l'indice `n`** (le nombre d'octets lus), dans une case réservée en allouant `BUFFER_SIZE + 1`. Et ce, uniquement après avoir vérifié que `n` n'est pas `-1`.
+:::
+
+### Une lecture n'est pas une ligne
+
+Une seule lecture peut contenir plusieurs lignes, et une ligne peut demander plusieurs lectures. Comme on ne peut pas revenir en arrière dans le fichier (`lseek` est interdit, et un pipe ne se relit pas), tout ce qui a été lu sans être rendu doit être **gardé en mémoire** jusqu'à l'appel suivant. C'est le rôle de la variable `static` : déclarée dans la fonction, elle garde sa valeur d'un appel à l'autre.
+
+J'ai trois zones mémoire aux rôles bien distincts :
+
+| Zone | Rôle | Durée de vie |
+|---|---|---|
+| Buffer de lecture | Reçoit les octets d'un `read` | Le temps d'un appel |
+| Réserve (`static char *stash`) | Accumule ce qui a été lu mais pas encore rendu | Entre les appels |
+| Ligne | Ce qu'on renvoie | Jusqu'au `free` de l'appelant |
+
+Avec `BUFFER_SIZE=8` et un fichier qui contient `ab\ncd\nef` :
+
+```txt
+appel 1   read → "ab\ncd\nef" (8 octets)   réserve : "ab\ncd\nef"
+          ligne rendue : "ab\n"             réserve : "cd\nef"
+
+appel 2   la réserve contient déjà un '\n' → pas de read
+          ligne rendue : "cd\n"             réserve : "ef"
+
+appel 3   read → 0 (EOF)
+          ligne rendue : "ef"               réserve : vide → libérée
+
+appel 4   read → 0, réserve vide → NULL
+```
+
+Le déroulé d'un appel, en résumé :
+
+<Steps>
+
+1. **Vérifier les paramètres** : `fd < 0` ou `BUFFER_SIZE <= 0` → `NULL`, avant toute allocation.
+2. **Remplir la réserve si besoin** : tant qu'elle ne contient pas de `\n`, lire et accumuler. S'arrêter sur un `\n`, sur EOF ou sur une erreur.
+3. **Extraire la ligne** : copier le début de la réserve jusqu'au premier `\n` inclus (ou jusqu'à la fin à EOF).
+4. **Garder le reste** : ne conserver que ce qui suit la ligne. Si ce reste est vide, libérer la réserve et la remettre à `NULL`.
+5. **En cas d'erreur à n'importe quelle étape** : libérer ce qui a été alloué, remettre la réserve à `NULL`, renvoyer `NULL`.
+
+</Steps>
+
+:::tip[Pourquoi passer `&stash` aux fonctions d'aide ?]
+Un `char *` donne accès aux caractères ; un `char **` permet à la fonction d'aide de **remplacer** le pointeur gardé par `get_next_line`. C'est indispensable dès qu'une fonction réalloue la réserve (concaténation, découpe du reste).
+:::
+
+## Mon organisation
+
+<FileTree>
+- **Makefile** — banc de test : construit `test_gnl`, option `SANITIZE=1`
+- repo/ — le dépôt à rendre
+  - **get_next_line.h**
+  - get_next_line.c — `get_next_line` et la boucle de lecture `gnl_fill` (`static`)
+  - get_next_line_utils.c — `gnl_len`, `gnl_find_newline`, `gnl_join`, `gnl_extract`, `gnl_rest`
+- tests/
+  - main.c — affiche chaque ligne renvoyée sur stdout
+  - files/ — un fichier par cas limite
+</FileTree>
+
+Comme pour ft_printf, le banc de test vit **à côté** du dépôt et non dedans : le dépôt ne contient que ce qu'il faut rendre.
+
+Le découpage des fonctions suit le déroulé ci-dessus :
+
+| Fonction | Rôle |
+|---|---|
+| `get_next_line` | Garde la réserve `static`, vérifie les paramètres, enchaîne lecture et extraction |
+| `gnl_fill` | Lit par blocs de `BUFFER_SIZE` et accumule dans la réserve jusqu'à trouver un `\n` |
+| `gnl_find_newline` | Renvoie l'indice du premier `\n`, ou -1 |
+| `gnl_join` | Concatène la réserve et le buffer dans une nouvelle allocation, libère l'ancienne réserve |
+| `gnl_extract` | Alloue et renvoie la ligne |
+| `gnl_rest` | Remplace la réserve par ce qui suit la ligne |
+
+## Où j'en suis
+
+<Steps>
+
+1. **3 décembre — découverte.** Lecture du sujet, essais de `read` sur des petits fichiers pour comprendre ses retours.
+2. **7 décembre — le plan.** Schéma du déroulé d'un appel et répartition des fonctions, avant d'écrire une ligne de code. Les questions ouvertes : où vit le buffer, que vaut `BUFFER_SIZE` par défaut, qui libère quoi.
+3. **9 décembre — pause exam.** Premier exam validé ; GNL devient le prochain objectif.
+4. **10 décembre — le banc de test.** Le `main` de test, le Makefile local et les fichiers de cas limites sont prêts avant le code.
+5. **14 décembre — la structure.** Toutes les fonctions sont écrites et le projet compile.
+6. **15 décembre — débogage.** Premier passage des tests… et premiers vrais bugs. C'est l'étape en cours.
+
+</Steps>
+
+L'échéance du projet est fixée au 21 janvier 2027.
+
+## Ce que le débogage m'apprend
+
+Le premier lancement du banc a été parlant : **rien** ne s'affiche quand on lui passe un fichier, et sur l'entrée standard seule la première ligne sort.
+
+```sh
+./test_gnl tests/files/basic.txt     # attendu : abc / d → rien
+printf 'a\nb\n' | ./test_gnl          # attendu : a / b   → seulement a
+```
+
+En remontant les symptômes un par un, voici ce que j'ai trouvé. Je laisse les corrections en prose : c'est exactement le genre de bug qu'il vaut mieux trouver soi-même.
+
+### Un test de `fd` trop strict
+
+```c title="get_next_line.c (extrait)"
+	if (fd < 0 || fd > 2 || BUFFER_SIZE < 1)
+		return (NULL);
+```
+
+`fd > 2` rejette tout ce qui n'est pas l'entrée standard, la sortie standard ou la sortie d'erreur… donc tous les fichiers ouverts avec `open` (qui commencent à 3). C'est le « rien ne s'affiche ». Un fd trop grand ou fermé n'a pas besoin d'être filtré à la main : `read` renverra -1, et c'est ce cas-là qu'il faut gérer.
+
+### Le `\0` une case trop loin
+
+```c title="get_next_line.c (extrait)" {3}
+		len = read(fd, buffer, BUFFER_SIZE);
+		/* … */
+		buffer[len + 1] = 0;
+```
+
+Le dernier octet lu est à l'indice `len - 1` : le terminateur va à l'indice `len`. Avec `len + 1`, la case `len` contient ce qui traînait d'une lecture précédente, et quand `len == BUFFER_SIZE` on écrit **hors** des `BUFFER_SIZE + 1` octets alloués. Ce genre d'erreur ne plante pas forcément : c'est `make SANITIZE=1` (AddressSanitizer) qui la signale à coup sûr.
+
+### Une réserve écrasée à chaque tour
+
+Dans la boucle de lecture, j'alloue une nouvelle zone directement dans `*stash` juste avant de concaténer. Deux problèmes d'un coup : l'ancien contenu de la réserve est **perdu** (et jamais libéré, donc une fuite), et la concaténation lit ensuite une zone fraîchement allouée, donc non initialisée. La réserve n'a pas besoin d'être allouée à cet endroit : c'est la fonction de concaténation qui crée la nouvelle zone. Par contre, elle doit savoir gérer une réserve encore `NULL` au tout premier appel.
+
+### EOF traité comme une erreur
+
+```c title="get_next_line.c (extrait)"
+		if (len <= 0)
+			return (NULL);
+```
+
+Le même `return` sert pour `0` (EOF) et `-1` (erreur). Or à EOF, la réserve peut encore contenir une dernière ligne sans `\n` (`no_newline.txt`) : il faut la rendre, pas renvoyer `NULL`. Et dans les deux cas, ce `return` quitte la fonction **sans libérer le buffer**. C'est le piège que je notais dès le plan : chaque sortie de la boucle de lecture doit libérer le buffer.
+
+### Des allocations huit fois trop grandes
+
+Plusieurs `malloc` utilisent `sizeof(char *)` au lieu de `sizeof(char)`. Un pointeur fait 8 octets, un caractère 1 : la mémoire allouée est huit fois trop grande. Ça ne fait rien planter, ce qui le rend difficile à repérer, mais c'est faux, et un correcteur le verra. Au passage, aucun de ces `malloc` n'est vérifié avant utilisation.
+
+### La liste qui reste
+
+- Le header n'a pas encore de garde d'inclusion (`#ifndef GET_NEXT_LINE_H`).
+- Que se passe-t-il pour la réserve quand la dernière ligne a été rendue ? Elle doit finir à `NULL`, pas en chaîne vide allouée.
+- Vérifier chaque `malloc` et nettoyer sur chaque chemin d'erreur.
+
+:::note[Ce que ça me montre]
+Écrire toutes les fonctions d'un coup puis tester a été rapide… et a empilé les bugs. Pour la suite, je corrige un symptôme à la fois et je relance le banc complet après chaque correction.
+:::
+
+## Comment je teste
+
+### Le banc
+
+`tests/main.c` ouvre le fichier passé en argument (ou lit l'entrée standard), appelle `get_next_line` en boucle, affiche chaque ligne avec `fputs` et la libère. La sortie reconstituée doit donc être **identique octet par octet** au fichier d'origine, ce que `cmp` vérifie.
+
+### Un fichier par cas limite
+
+| Fichier | Contenu | Ce qu'il teste |
+|---|---|---|
+| `empty.txt` | rien | `NULL` dès le premier appel |
+| `basic.txt` | `abc\nd\n` | Deux lignes normales |
+| `newline_end_of_chunk.txt` | `abc\n` | Avec `BUFFER_SIZE=4`, le `\n` tombe en fin de bloc |
+| `newline_start_of_chunk.txt` | `abcd\n` | Avec `BUFFER_SIZE=4`, le `\n` arrive seul dans le bloc suivant |
+| `no_newline.txt` | `abc\ndef` | Dernière ligne sans `\n` |
+| `only_newlines.txt` | `\n\n` | Lignes vides : `"\n"`, `"\n"`, puis `NULL` |
+| `long_line.txt` | 20 000 `x` | Une ligne bien plus longue que le buffer |
+
+### Toutes les tailles de buffer
+
+La boucle suivante (en fish) recompile avec plusieurs `BUFFER_SIZE` et compare la sortie de chaque fichier à l'original :
+
+```fish
+for size in 1 2 4 42 256 9999 10000000
+    cc -Wall -Wextra -Werror -g -D BUFFER_SIZE=$size \
+        repo/get_next_line.c repo/get_next_line_utils.c tests/main.c -o test_gnl
+    or break
+
+    for file in tests/files/*.txt
+        ./test_gnl "$file" > .gnl-actual
+        and cmp "$file" .gnl-actual
+        or echo "Échec avec BUFFER_SIZE=$size sur $file"
+    end
+end
+rm -f .gnl-actual
+```
+
+`BUFFER_SIZE=1` est le cas le plus révélateur : chaque caractère demande un `read`, donc chaque frontière de bloc est testée.
+
+### Les entrées qui ne sont pas des fichiers
+
+```sh
+printf 'Bonjour\nSalut\nFin' | ./test_gnl   # un pipe
+./test_gnl < tests/files/basic.txt          # une redirection
+./test_gnl < /dev/null                      # une entrée vide
+./test_gnl                                  # au clavier, Ctrl+D pour finir
+```
+
+### Les fuites et les accès invalides
+
+```sh
+make re SANITIZE=1        # AddressSanitizer + UBSan
+./test_gnl tests/files/long_line.txt
+
+valgrind --leak-check=full --show-leak-kinds=all ./test_gnl tests/files/no_newline.txt
+```
+
+Une fonction qui alloue à chaque appel et garde un état entre les appels est un nid à fuites : Valgrind passe après chaque correction. Pour l'utiliser, voir la page [Valgrind](/debogage/valgrind/) du guide de débogage.
+
+## Ce qu'il reste à faire
+
+- Corriger les bugs ci-dessus, un par un, en relançant le banc à chaque fois.
+- Faire passer tous les fichiers de test pour toutes les tailles de buffer, sans fuite.
+- Tester les erreurs : `fd = -1`, fd fermé, `BUFFER_SIZE=0`, échec d'un `malloc`.
+- Passer la Norminette (25 lignes par fonction, 5 fonctions par fichier).
+- Écrire le `README.md` : description, compilation, ressources, et justification de l'algorithme.
+- Préparer l'évaluation : savoir tracer trois appels sur `ab\ncd\nef` à la main, et expliquer ce que devient chaque pointeur si une allocation échoue.
+
+## Pour aller plus loin
+
+<CardGrid>
+  <LinkCard title="Mémoire dynamique" href="/c/memoire-dynamique/" description="malloc, free, et qui possède quoi : la base pour ne pas fuir." />
+  <LinkCard title="Guide de débogage" href="/debogage/" description="GDB, LLDB et Valgrind pour suivre la réserve d'un appel à l'autre." />
+  <LinkCard title="ft_printf" href="/42/ft_printf/" description="Le projet précédent : déjà la question des appels système qui échouent." />
+  <LinkCard title="Testeurs C" href="/ressources/testeurs-c/" description="Des testeurs à lancer avant de rendre." />
+</CardGrid>

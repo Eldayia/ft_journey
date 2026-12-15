@@ -7,17 +7,19 @@ sidebar:
   order: 2
   label: ft_printf
   badge:
-    text: En cours
-    variant: caution
+    text: Validé
+    variant: success
 ft_sources:
   - 02_Journal/2026-11-23.md
+  - 02_Journal/2026-12-02.md
+  - 02_Journal/2026-12-03.md
 ---
 
 import { Badge, Steps, FileTree } from '@astrojs/starlight/components';
 
-`ft_printf`, c'est le projet qui suit Libft : recoder la fonction `printf` de la libc, avec ses conversions de base. Je l'ai démarré le 23 novembre 2026, le jour de l'éval de Libft. Sur le papier, c'est un petit projet. En pratique, il m'a appris deux choses que Libft n'abordait pas : les **fonctions variadiques**, et le fait qu'un simple `write` peut **échouer**.
+`ft_printf`, c'est le projet qui suit Libft : recoder la fonction `printf` de la libc, avec ses conversions de base. Je l'ai démarré le 23 novembre 2026, le jour de l'éval de Libft, et il a été validé le 3 décembre (trois évaluations et la moulinette). Sur le papier, c'est un petit projet. En pratique, il m'a appris deux choses que Libft n'abordait pas : les **fonctions variadiques**, et le fait qu'un simple `write` peut **échouer**.
 
-<Badge text="En cours — dernières corrections sur la gestion d'erreur" variant="caution" />
+<Badge text="Validé — 3 évaluations et moulinette passées le 03/12/2026" variant="success" />
 
 ## Le projet
 
@@ -178,6 +180,9 @@ Quelques valeurs attendues, tirées de mon `main` de test :
 | `ft_printf("%s", NULL)` | `(null)` | `6` |
 | `ft_printf("%p", NULL)` | `(nil)` | `5` |
 | `ft_printf("abc%")` | `abc` | `-1` (conversion manquante) |
+| `ft_printf(NULL)` | rien | `-1` (format absent) |
+
+Le dernier cas est un choix de ma part : le vrai `printf(NULL)` est un comportement indéfini, et plante en général. Le sujet ne demande rien là-dessus. J'ai préféré tester `format` dès l'entrée de `ft_printf`, avant même `va_start`, et renvoyer -1 plutôt que de lire un pointeur nul.
 
 ## La difficulté : quand `write` n'écrit pas
 
