@@ -1,0 +1,36 @@
+/* Palette « Catppuccin » : Mocha (sombre) / Latte (clair), accent mauve. Code : catppuccin-mocha / catppuccin-latte. */
+
+:root {
+  --sl-color-accent-low: #3b2f55;
+  --sl-color-accent: #cba6f7;
+  --sl-color-accent-high: #e6d6fb;
+
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #cdd6f4;
+  --sl-color-gray-2: #bac2de;
+  --sl-color-gray-3: #9399b2;
+  --sl-color-gray-4: #6c7086;
+  --sl-color-gray-5: #45475a;
+  --sl-color-gray-6: #313244;
+  --sl-color-black: #1e1e2e;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e5d9fb;
+  --sl-color-accent: #8839ef;
+  --sl-color-accent-high: #4c1d95;
+
+  --sl-color-white: #1e1e2e;
+  --sl-color-gray-1: #4c4f69;
+  --sl-color-gray-2: #5c5f77;
+  --sl-color-gray-3: #6c6f85;
+  --sl-color-gray-4: #9ca0b0;
+  --sl-color-gray-5: #bcc0cc;
+  --sl-color-gray-6: #dce0e8;
+  --sl-color-gray-7: #e6e9ef;
+  --sl-color-black: #eff1f5;
+}
+
+:root {
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}

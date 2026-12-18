@@ -26,6 +26,14 @@
   }
 
   /*
+   * Accueil (template splash, avec hero) : pas de table des matières,
+   * le contenu peut occuper presque toute la largeur de l'écran.
+   */
+  html:root[data-has-sidebar][data-has-hero] {
+    --sl-content-width: 78rem;
+  }
+
+  /*
    * Starlight dimensionne la colonne de contenu comme si la barre faisait
    * toujours --sl-sidebar-width, puis aligne le texte contre la table des
    * matières : la place libérée par le repli restait vide à gauche.

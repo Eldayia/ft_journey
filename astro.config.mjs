@@ -2,6 +2,16 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
+// Palette du site : 'tokyo-night' | 'catppuccin' | 'gruvbox'
+// (couleurs dans src/styles/themes/<palette>.css, thème du code assorti ci-dessous).
+const PALETTE = 'tokyo-night';
+
+const CODE_THEMES = /** @type {const} */ ({
+  'tokyo-night': ['tokyo-night', 'github-light'],
+  catppuccin: ['catppuccin-mocha', 'catppuccin-latte'],
+  gruvbox: ['gruvbox-dark-medium', 'gruvbox-light-medium'],
+});
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://camjouan.tech',
@@ -10,7 +20,31 @@ export default defineConfig({
     starlight({
       title: 'ft_journey',
       description: 'Mon parcours à 42, mes projets et ressources',
-      customCss: ['./src/styles/sidebar.css'],
+      customCss: [
+        '@fontsource-variable/jetbrains-mono',
+        `./src/styles/themes/${PALETTE}.css`,
+        './src/styles/sidebar.css',
+      ],
+      expressiveCode: {
+        themes: [...CODE_THEMES[PALETTE]],
+        // Couleurs définies dans le fichier de la palette (--ft-code-*),
+        // avec un repli sur les gris de Starlight.
+        styleOverrides: {
+          borderColor: 'var(--ft-code-border, var(--sl-color-gray-5))',
+          borderRadius: '0.5rem',
+          codeBackground: 'var(--ft-code-bg, var(--sl-color-gray-6))',
+          frames: {
+            editorBackground: 'var(--ft-code-bg, var(--sl-color-gray-6))',
+            terminalBackground: 'var(--ft-code-bg, var(--sl-color-gray-6))',
+            editorActiveTabBackground: 'var(--ft-code-bg, var(--sl-color-gray-6))',
+            editorTabBarBackground: 'var(--ft-code-titlebar, var(--sl-color-black))',
+            terminalTitlebarBackground: 'var(--ft-code-titlebar, var(--sl-color-black))',
+            editorTabBarBorderBottomColor: 'var(--ft-code-border, var(--sl-color-gray-5))',
+            terminalTitlebarBorderBottomColor: 'var(--ft-code-border, var(--sl-color-gray-5))',
+            frameBoxShadowCssValue: 'var(--ft-code-shadow, none)',
+          },
+        },
+      },
       routeMiddleware: './src/routeData.ts',
       components: {
         SocialIcons: './src/components/HeaderLinks.astro',

@@ -235,6 +235,10 @@ const MAX = 4;
   }
 
   .badge {
+    /* Ne jamais compresser le badge : c'est le libellé qui passe à la ligne. */
+    flex: none;
+    white-space: nowrap;
+    line-height: 1.6;
     padding: 0 0.4rem;
     border-radius: 999px;
     font-size: var(--sl-text-2xs, 0.7rem);

@@ -1,0 +1,54 @@
+/* Palette « Tokyo Night » : bleu nuit, accent bleu clair. Code : tokyo-night / github-light. */
+
+:root {
+  --sl-color-accent-low: #24304f;
+  --sl-color-accent: #7aa2f7;
+  --sl-color-accent-high: #c0d1fb;
+
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e3e6f3;
+  --sl-color-gray-2: #c0caf5;
+  --sl-color-gray-3: #8089b3;
+  --sl-color-gray-4: #565f89;
+  --sl-color-gray-5: #2f3549;
+  --sl-color-gray-6: #1f2335;
+  --sl-color-black: #16161e;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d5e2fb;
+  --sl-color-accent: #2e7de9;
+  --sl-color-accent-high: #1a3d7c;
+
+  --sl-color-white: #1a1b26;
+  --sl-color-gray-1: #24283b;
+  --sl-color-gray-2: #343b58;
+  --sl-color-gray-3: #565f89;
+  --sl-color-gray-4: #8990b3;
+  --sl-color-gray-5: #c4c8da;
+  --sl-color-gray-6: #e1e2e7;
+  --sl-color-gray-7: #eef0f5;
+  --sl-color-black: #f8f9fc;
+}
+
+/*
+ * Blocs de code et terminaux (utilisées par expressiveCode.styleOverrides
+ * dans astro.config.mjs) : un fond nettement détaché de celui de la page.
+ */
+:root {
+  --ft-code-bg: #24283b;
+  --ft-code-titlebar: #1a1b26;
+  --ft-code-border: #3b4261;
+  --ft-code-shadow: 0 0.35rem 1.25rem rgb(0 0 0 / 0.45);
+}
+
+:root[data-theme='light'] {
+  --ft-code-bg: #eceef4;
+  --ft-code-titlebar: #dfe2ea;
+  --ft-code-border: #c4c8da;
+  --ft-code-shadow: 0 0.25rem 0.9rem rgb(30 40 80 / 0.12);
+}
+
+:root {
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}

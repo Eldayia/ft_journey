@@ -1,0 +1,36 @@
+/* Palette « Gruvbox » : tons chauds façon vieux terminal, accent orange. Code : gruvbox-dark-medium / gruvbox-light-medium. */
+
+:root {
+  --sl-color-accent-low: #4a2f1a;
+  --sl-color-accent: #fe8019;
+  --sl-color-accent-high: #fdc58f;
+
+  --sl-color-white: #fbf1c7;
+  --sl-color-gray-1: #ebdbb2;
+  --sl-color-gray-2: #d5c4a1;
+  --sl-color-gray-3: #a89984;
+  --sl-color-gray-4: #7c6f64;
+  --sl-color-gray-5: #504945;
+  --sl-color-gray-6: #32302f;
+  --sl-color-black: #1d2021;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #f6dcc0;
+  --sl-color-accent: #af3a03;
+  --sl-color-accent-high: #6b2400;
+
+  --sl-color-white: #282828;
+  --sl-color-gray-1: #3c3836;
+  --sl-color-gray-2: #504945;
+  --sl-color-gray-3: #665c54;
+  --sl-color-gray-4: #928374;
+  --sl-color-gray-5: #d5c4a1;
+  --sl-color-gray-6: #ebdbb2;
+  --sl-color-gray-7: #f2e5bc;
+  --sl-color-black: #fbf1c7;
+}
+
+:root {
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
